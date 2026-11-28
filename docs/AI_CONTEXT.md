@@ -2536,3 +2536,16 @@ v2.2 — принятая целевая продуктовая концепци
 - Невозможность поставки сама по себе не закрывает обязательство. При замене создаётся новая товарная позиция, исходная сохраняется и связывается с новой.
 - Текущую готовность работ по СИ не менять; проверки `ISSUED` и `CLOSED` будут спроектированы в рамках товарного контура.
 - Документы `docs/modules/order_products.md`, раздел 15 `docs/modules/order.md` уточнены. Runtime-код, API, БД и frontend не изменялись.
+
+
+## Order product implementation — actual contract audit — 2026-11-28
+
+- Выполнен GitHub-only аудит Material, Warehouse, Order/OrderItem, PriceList, Document и связанных application/API/infrastructure/ORM контрактов на commit `9cbd5775caf3981bb3b64f7301396263e0e4ff7b`; runtime-код не изменялся.
+- Material — базовый справочник name/article/unit/description/archive; цены и коммерческие атрибуты отсутствуют. get_all возвращает также archived записи.
+- WarehouseStock хранит physical/reserved по Warehouse+Material; stock lock и UoW уже существуют. WarehouseMovement содержит только optional order_id, без order-line allocation; ISSUE может списывать свободный остаток без предварительного резерва. Нет RETURN/TRANSFER типов.
+- Order содержит только OrderItem для СИ; OrderApplicationService разворачивает quantity в отдельные OrderItem quantity=1. Товарного контура нет. Enum включает ISSUED/CLOSED, но Domain Order на проверенном commit не содержит переходов выдачи/закрытия и соответствующих use cases.
+- Readiness по-прежнему оценивает только requested operations и execution history OrderItem. Его не менять при проектировании товарных позиций.
+- PriceList не является готовым источником цены для товара: PriceListItem ориентирован на service_code; mapper не маппит items; PriceListRead не включает items; версии/истории цен и snapshot не обнаружены. Application Service не использует UoW/role policy, API mutations требуют auth+CSRF.
+- Document представлен только ORM-моделями Document/DocumentTemplate; отдельные Document domain/application/API workflow не найдены. Payment/invoice/accounting application/domain/API контуры в дереве backend не найдены.
+- Подробный аудит и рекомендуемая последовательность: `docs/checkpoints/2026-11-28-order-products-contract-audit.md`.
+- Следующий этап: определить минимальный доменный контракт товарной строки, append-only customer decisions, replacement lineage и allocation резерва; отдельно уточнить бухгалтерский input contract. Не начинать реализацию цен/оплаты/документов на предположениях.
