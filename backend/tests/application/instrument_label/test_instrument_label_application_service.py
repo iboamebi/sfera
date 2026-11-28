@@ -119,7 +119,7 @@ class FakeAuditRepository(AuditRepository):
 def make_service(
     *labels: InstrumentLabel,
 ) -> tuple[
-    InstrumentLabelApplicationService,
+    label_service.InstrumentLabelApplicationService,
     FakeLabelRepository,
     FakeUnitOfWork,
     FakeAuditOperationRepository,
@@ -226,8 +226,7 @@ def test_replace_label_rejects_non_bound_old_label() -> None:
     assert old_label.status is LabelStatus.AVAILABLE
     assert new_label.status is LabelStatus.AVAILABLE
     assert repository.saved == []
-    assert not uow.committed
-    assert not uow.rolled_back
+    assert uow.rolled_back
     assert operations.operations == []
     assert records.records == []
 
@@ -344,6 +343,7 @@ def test_void_requires_reason() -> None:
             make_user(),
         )
 
-    assert uow.rolled_back
+    assert not uow.committed
+    assert not uow.rolled_back
     assert operations.operations == []
     assert records.records == []
