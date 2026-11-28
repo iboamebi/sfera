@@ -46,6 +46,7 @@ class OrderReadinessRepositorySQLAlchemy(OrderReadinessRepository):
         ):
             executions.append(
                 OrderOperationExecution(
+                    id=model.id,
                     order_item_id=model.order_item_id,
                     operation=OrderItemOperation.VERIFICATION,
                     status=model.status.value,
