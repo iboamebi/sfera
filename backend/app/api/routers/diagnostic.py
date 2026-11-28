@@ -1,6 +1,4 @@
-"""
-Diagnostic API router.
-"""
+"""Diagnostic API router."""
 
 from uuid import UUID
 
@@ -8,10 +6,6 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.dependencies.auth import get_current_user
 from app.api.security.csrf import require_csrf
-from app.application.order.exceptions import (
-    OrderCannotAcceptNewWorkApplicationError,
-    OrderNotFoundApplicationError,
-)
 from app.application.diagnostic.commands.complete_diagnostic import (
     CompleteDiagnosticCommand,
 )
@@ -26,6 +20,10 @@ from app.application.diagnostic.exceptions import (
 )
 from app.application.diagnostic.services.diagnostic_application_service import (
     DiagnosticApplicationService,
+)
+from app.application.order.exceptions import (
+    OrderCannotAcceptNewWorkApplicationError,
+    OrderNotFoundApplicationError,
 )
 from app.core.dependencies.services import get_diagnostic_service
 from app.domains.user.entities.user import User
