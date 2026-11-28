@@ -19,6 +19,14 @@ from app.domains.verification.value_objects.verification_status import (
 from app.domains.verification.value_objects.verification_type import VerificationType
 
 
+class OrderReadinessRead(BaseModel):
+    """Computed order readiness state."""
+
+    order_id: UUID
+    can_confirm: bool
+    blockers: list[str] = Field(default_factory=list)
+
+
 class OrderCreate(BaseModel):
     """Create order request."""
 
