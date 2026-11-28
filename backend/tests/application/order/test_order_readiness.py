@@ -7,9 +7,9 @@ from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.read_models.order_operation_execution import (
     OrderOperationExecution,
 )
+from app.domains.order.value_objects.order_item_operation import OrderItemOperation
 from app.domains.order.value_objects.order_number import OrderNumber
 from app.domains.order.value_objects.order_status import OrderStatus
-from app.domains.order.value_objects.order_item_operation import OrderItemOperation
 
 
 def make_execution(
