@@ -35,14 +35,15 @@ class OrderReadinessRepositorySQLAlchemy(OrderReadinessRepository):
 
         executions: list[OrderOperationExecution] = []
 
-        for model in (
+        verifications = (
             self._session.query(Verification)
             .filter(
                 Verification.order_item_id.in_(item_ids),
                 Verification.archived.is_(False),
             )
             .all()
-        ):
+        )
+        for model in verifications:
             executions.append(
                 OrderOperationExecution(
                     id=model.id,
@@ -58,35 +59,39 @@ class OrderReadinessRepositorySQLAlchemy(OrderReadinessRepository):
                 )
             )
 
-        for model in (
+        diagnostics = (
             self._session.query(Diagnostic)
             .filter(
                 Diagnostic.order_item_id.in_(item_ids),
                 Diagnostic.archived.is_(False),
             )
             .all()
-        ):
+        )
+        for model in diagnostics:
+            completed = bool(model.conclusion and model.conclusion.strip())
             executions.append(
                 OrderOperationExecution(
                     id=model.id,
                     order_item_id=model.order_item_id,
                     operation=OrderItemOperation.DIAGNOSTIC,
-                    status="COMPLETED" if model.conclusion and model.conclusion.strip() else "INCOMPLETE",
-                    completed=bool(model.conclusion and model.conclusion.strip()),
+                    status="COMPLETED" if completed else "INCOMPLETE",
+                    completed=completed,
                     created_at=model.created_at,
                 )
             )
 
-        for model in (
+        repairs = (
             self._session.query(Repair)
             .filter(
                 Repair.order_item_id.in_(item_ids),
                 Repair.archived.is_(False),
             )
             .all()
-        ):
+        )
+        for model in repairs:
             executions.append(
                 OrderOperationExecution(
+                    id=model.id,
                     order_item_id=model.order_item_id,
                     operation=OrderItemOperation.REPAIR,
                     status=model.status.value,
