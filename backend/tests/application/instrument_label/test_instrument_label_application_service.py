@@ -226,7 +226,8 @@ def test_replace_label_rejects_non_bound_old_label() -> None:
     assert old_label.status is LabelStatus.AVAILABLE
     assert new_label.status is LabelStatus.AVAILABLE
     assert repository.saved == []
-    assert uow.rolled_back
+    assert not uow.committed
+    assert not uow.rolled_back
     assert operations.operations == []
     assert records.records == []
 
@@ -271,7 +272,8 @@ def test_replace_label_requires_reason() -> None:
             make_user(),
         )
 
-    assert uow.rolled_back
+    assert not uow.committed
+    assert not uow.rolled_back
     assert operations.operations == []
     assert records.records == []
 
@@ -310,7 +312,9 @@ def test_void_available_label_records_reason_and_status_transition() -> None:
     [LabelStatus.BOUND, LabelStatus.REPLACED, LabelStatus.VOIDED],
 )
 def test_void_rejects_labels_outside_available_pool(status: LabelStatus) -> None:
-    instrument_id = uuid4() if status in {LabelStatus.BOUND, LabelStatus.REPLACED} else None
+    instrument_id = (
+        uuid4() if status in {LabelStatus.BOUND, LabelStatus.REPLACED} else None
+    )
     label = make_label(status=status, instrument_id=instrument_id)
     service, repository, uow, operations, records = make_service(label)
 
