@@ -18,6 +18,10 @@ from app.application.order.commands.delete_order_item import DeleteOrderItemComm
 from app.application.order.commands.register_order import RegisterOrderCommand
 from app.application.order.commands.update_order import UpdateOrderCommand
 from app.application.order.commands.update_order_item import UpdateOrderItemCommand
+from app.application.order.services.order_readiness_application_service import (
+    OrderReadinessApplicationService,
+    OrderReadinessBlockedApplicationError,
+)
 from app.application.order.exceptions import (
     InstrumentAlreadyInActiveOrderApplicationError,
     InstrumentAlreadyInOrderApplicationError,
@@ -28,11 +32,20 @@ from app.application.order.queries.order_read_service import OrderReadService
 from app.application.order.services.order_application_service import (
     OrderApplicationService,
 )
-from app.core.dependencies.services import get_order_read_service, get_order_service
+from app.core.dependencies.services import (
+    get_order_read_service,
+    get_order_readiness_service,
+    get_order_service,
+)
 from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.value_objects.order_item_operation import OrderItemOperation
 from app.domains.user.entities.user import User
-from app.schemas.order import OrderCreate, OrderRead, OrderUpdate
+from app.schemas.order import (
+    OrderCreate,
+    OrderRead,
+    OrderReadinessRead,
+    OrderUpdate,
+)
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -311,4 +324,59 @@ def get_order(
     order = service.get(order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+
+@router.get(
+    "/{order_id}/readiness",
+    response_model=OrderReadinessRead,
+)
+def get_order_readiness(
+    order_id: UUID,
+    service: OrderReadinessApplicationService = Depends(
+        get_order_readiness_service,
+    ),
+):
+    """Return whether all requested operations allow readiness confirmation."""
+    try:
+        readiness = service.get(order_id)
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order not found") from None
+    return OrderReadinessRead(
+        order_id=readiness.order_id,
+        can_confirm=readiness.can_confirm,
+        blockers=list(readiness.blockers),
+    )
+
+
+@router.post(
+    "/{order_id}/confirm-readiness",
+    response_model=OrderRead,
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def confirm_order_readiness(
+    order_id: UUID,
+    user: User = Depends(get_current_user),
+    service: OrderReadinessApplicationService = Depends(
+        get_order_readiness_service,
+    ),
+    read_service: OrderReadService = Depends(get_order_read_service),
+):
+    """Confirm that the order is ready for physical issue."""
+    try:
+        service.confirm(order_id, user)
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order not found") from None
+    except OrderReadinessBlockedApplicationError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"message": str(exc), "blockers": list(exc.blockers)},
+        ) from None
+
+    order = read_service.get(order_id)
+    if order is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Confirmed order could not be loaded",
+        )
     return order
