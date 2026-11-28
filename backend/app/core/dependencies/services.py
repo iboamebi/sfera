@@ -95,8 +95,8 @@ from app.core.dependencies.repositories import (
     get_instrument_type_repository,
     get_material_repository,
     get_order_read_repository,
-    get_order_repository,
     get_order_readiness_repository,
+    get_order_repository,
     get_organization_repository,
     get_price_list_repository,
     get_repair_repository,
@@ -131,10 +131,10 @@ from app.domains.material.repositories.material_repository import MaterialReposi
 from app.domains.order.repositories.order_read_repository import (
     OrderReadRepository,
 )
-from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.order.repositories.order_readiness_repository import (
     OrderReadinessRepository,
 )
+from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.organization.repositories.organization_repository import (
     OrganizationRepository,
 )
