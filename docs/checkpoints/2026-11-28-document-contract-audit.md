@@ -1,7 +1,7 @@
 # Document module contract audit — 2026-11-28
 
 **Branch:** `develop`  
-**Inspected commit:** `11901710286d7340c64b1d9436f69a0649f7ba31`  
+**Inspected commit:** `b936592ae4775e9554d6b2db16688f6aa88fe5e3`  
 **Status:** `BASIC_PERSISTENCE_ONLY` — ORM models and tables exist; no working document application, API, file-storage workflow, or frontend feature was found.
 
 ## 1. Scope
@@ -105,7 +105,7 @@ The document-origin flow must therefore not be hard-coded to a single direction 
 Before implementation, clarify the smallest real workflow for each document:
 
 1. Acceptance act: whether it is generated in Sfera from received OrderItems, filled manually, or attached after preparation elsewhere; who signs and whether acceptance can be partial.
-2. UPD: whether Sfera receives an already generated file/reference from accounting or must exchange data with the accounting system; which document facts Sfera must track.
+2. UPD: two document-origin scenarios are confirmed: attach a ready UPD from the accounting system, or prepare data in Sfera and receive the UPD formed by accounting. In both cases Sfera records the document against the order and tracks formation/receipt and transfer to the customer. Exact exchange format and the full set of tracked facts remain to be defined.
 3. Verification certificate: authoritative source of certificate data/file, exact required content/form, who prints/issues it, how customer request is recorded, and how the issued copy is associated with a specific Verification.
 4. Additional agreement: which file formats are accepted and what minimum change summary must be retained alongside the file.
 
