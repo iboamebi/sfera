@@ -32,7 +32,7 @@ const statusLabels: Record<string, string> = {
   NEW: "Новый",
   REGISTERED: "Зарегистрирован",
   IN_WORK: "В работе",
-  WAITING: "Ожидание",
+  WAITING: "Работы приостановлены",
   COMPLETED: "Завершён",
   ISSUED: "Выдан",
   CLOSED: "Закрыт",
