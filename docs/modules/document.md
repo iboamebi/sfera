@@ -143,3 +143,21 @@ Order
 # 8. Принцип
 
 **Документация отражает подтверждённую модель системы. Идеи будущего документооборота фиксируются отдельно от фактически реализованного контракта.**
+
+
+---
+
+# 9. Audit of current implementation against order documents — 2026-11-28
+
+The audit of `develop` confirms that the implementation remains at the basic persistence level described above. The two ORM models are registered in SQLAlchemy metadata and their tables are created by the initial migration, but no Document domain/Application/Repository/API/frontend workflow or dedicated file-storage adapter exists.
+
+The confirmed order-document requirements are:
+
+- acceptance act when instruments are received from the customer;
+- UPD and related accounting documents accompanying order issue;
+- paper verification certificate when the customer requests it;
+- additional agreement stored as a document linked to the order, with the change summary recorded in order history; no separate agreement entity/workflow at this stage.
+
+Current `Document.order_id` can associate a document with an order, but cannot associate a verification certificate with one exact Verification or an acceptance record with one exact OrderItem. `Verification` currently stores result and decision facts but no certificate file/number. The `file_path` field does not establish a secure binary storage implementation.
+
+Detailed evidence and limits are recorded in `docs/checkpoints/2026-11-28-document-contract-audit.md`. These business requirements are not implemented by the existing ORM models.
