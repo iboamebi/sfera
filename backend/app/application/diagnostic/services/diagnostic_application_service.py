@@ -1,6 +1,4 @@
-"""
-Application service for diagnostic use cases.
-"""
+"""Application service for diagnostic use cases."""
 
 from uuid import UUID, uuid4
 
@@ -21,12 +19,12 @@ from app.application.order.exceptions import (
     OrderCannotAcceptNewWorkApplicationError,
     OrderNotFoundApplicationError,
 )
-from app.domains.order.exceptions.order_exception import OrderException
-from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.diagnostic.entities.diagnostic import Diagnostic
 from app.domains.diagnostic.repositories.diagnostic_repository import (
     DiagnosticRepository,
 )
+from app.domains.order.exceptions.order_exception import OrderException
+from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.user.entities.user import User
 from app.domains.user.value_objects.user_role import UserRole
 from app.shared.audit.models import AuditOperation, AuditRecord
