@@ -20,4 +20,4 @@ class InstrumentAlreadyInOrderApplicationError(Exception):
 
 
 class OrderCannotAcceptNewWorkApplicationError(Exception):
-    """Raised when an operation is added to an issued or closed order."""
+    """Raised when the order status does not allow new or resumed work."""
