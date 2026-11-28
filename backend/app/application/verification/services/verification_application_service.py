@@ -210,7 +210,7 @@ class VerificationApplicationService:
         require_role(user, UserRole.METROLOGIST, UserRole.ADMIN)
         with self._uow:
             verification = self.get(command.verification_id)
-            order = self._order_repository.get_by_order_item_id(
+            order = self._order_repository.get_by_order_item_id_for_update(
                 verification.order_item_id,
             )
             old_status = verification.status.value
