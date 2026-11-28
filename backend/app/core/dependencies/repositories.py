@@ -27,11 +27,11 @@ from app.domains.material.repositories.material_repository import (
 from app.domains.order.repositories.order_read_repository import (
     OrderReadRepository,
 )
-from app.domains.order.repositories.order_repository import (
-    OrderRepository,
-)
 from app.domains.order.repositories.order_readiness_repository import (
     OrderReadinessRepository,
+)
+from app.domains.order.repositories.order_repository import (
+    OrderRepository,
 )
 from app.domains.organization.repositories.organization_repository import (
     OrganizationRepository,
@@ -103,11 +103,11 @@ from app.infrastructure.material.material_repository import (
 from app.infrastructure.order.order_read_repository import (
     OrderReadRepositorySQLAlchemy,
 )
-from app.infrastructure.order.order_repository import (
-    OrderRepositorySQLAlchemy,
-)
 from app.infrastructure.order.order_readiness_repository import (
     OrderReadinessRepositorySQLAlchemy,
+)
+from app.infrastructure.order.order_repository import (
+    OrderRepositorySQLAlchemy,
 )
 from app.infrastructure.organization.organization_repository import (
     OrganizationRepositorySQLAlchemy,
