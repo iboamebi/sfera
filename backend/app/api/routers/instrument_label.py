@@ -18,8 +18,8 @@ from app.application.instrument_label.exceptions import (
     InstrumentLabelValueAlreadyExistsApplicationError,
     InstrumentNotFoundForLabelApplicationError,
 )
-from app.application.instrument_label.services.instrument_label_application_service import (
-    InstrumentLabelApplicationService,
+from app.application.instrument_label.services import (
+    instrument_label_application_service,
 )
 from app.core.dependencies.services import get_instrument_label_service
 from app.domains.user.entities.user import User
@@ -41,7 +41,9 @@ router = APIRouter(prefix="/instrument-labels", tags=["Instrument Labels"])
 def issue_label(
     data: InstrumentLabelIssue,
     user: User = Depends(get_current_user),
-    service: InstrumentLabelApplicationService = Depends(get_instrument_label_service),
+    service: instrument_label_application_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
 ):
     try:
         return service.issue(
@@ -95,7 +97,10 @@ def bind_label(
             user,
         )
     except InstrumentLabelNotFoundApplicationError:
-        raise HTTPException(status_code=404, detail="Instrument label not found") from None
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument label not found",
+        ) from None
     except InstrumentNotFoundForLabelApplicationError:
         raise HTTPException(
             status_code=404,
