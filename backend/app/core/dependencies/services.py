@@ -35,7 +35,7 @@ from app.application.diagnostic.services.diagnostic_application_service import (
     DiagnosticApplicationService,
 )
 from app.application.instrument_label.services import (
-    instrument_label_application_service,
+    instrument_label_application_service as label_service,
 )
 from app.application.instrument_type.services import (
     instrument_type_application_service,
@@ -394,9 +394,9 @@ def get_instrument_label_service(
         get_audit_operation_repository,
     ),
     audit_repository: AuditRepository = Depends(get_audit_repository),
-) -> instrument_label_application_service.InstrumentLabelApplicationService:
+) -> label_service.InstrumentLabelApplicationService:
     """Provide InstrumentLabel application service."""
-    return instrument_label_application_service.InstrumentLabelApplicationService(
+    return label_service.InstrumentLabelApplicationService(
         repository,
         device_repository,
         uow,
