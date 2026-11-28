@@ -312,6 +312,7 @@ def get_order_readiness_service(
         uow,
         audit_operation_repository,
         audit_repository,
+        order_repository,
     )
 
 
@@ -477,6 +478,7 @@ def get_price_list_service(
 
 def get_repair_service(
     repository: RepairRepository = Depends(get_repair_repository),
+    order_repository: OrderRepository = Depends(get_order_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
     audit_operation_repository: AuditOperationRepository = Depends(
         get_audit_operation_repository,
@@ -489,11 +491,13 @@ def get_repair_service(
         uow,
         audit_operation_repository,
         audit_repository,
+        order_repository,
     )
 
 
 def get_diagnostic_service(
     repository: DiagnosticRepository = Depends(get_diagnostic_repository),
+    order_repository: OrderRepository = Depends(get_order_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
     audit_operation_repository: AuditOperationRepository = Depends(
         get_audit_operation_repository,
