@@ -17,3 +17,7 @@ class InstrumentCustomerMismatchApplicationError(Exception):
 
 class InstrumentAlreadyInOrderApplicationError(Exception):
     """An instrument with the same serial number already belongs to this order."""
+
+
+class OrderCannotAcceptNewWorkApplicationError(Exception):
+    """Raised when an operation is added to an issued or closed order."""
