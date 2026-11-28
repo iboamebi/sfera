@@ -6,11 +6,9 @@ from app.domains.instrument_label.entities.instrument_label import (
     LabelType,
 )
 from app.infrastructure.mappers.base_mapper import BaseMapper
-from app.models.instrument_label import (
-    InstrumentLabel as InstrumentLabelModel,
-    LabelStatus as ModelLabelStatus,
-    LabelType as ModelLabelType,
-)
+from app.models.instrument_label import InstrumentLabel as InstrumentLabelModel
+from app.models.instrument_label import LabelStatus as ModelLabelStatus
+from app.models.instrument_label import LabelType as ModelLabelType
 
 
 class InstrumentLabelMapper(BaseMapper[InstrumentLabel, InstrumentLabelModel]):
