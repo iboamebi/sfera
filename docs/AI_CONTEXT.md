@@ -2633,3 +2633,10 @@ v2.2 — принятая целевая продуктовая концепци
 - Accounting calculations and payment confirmation remain the responsibility of accounting. The future UPD workflow must clarify whether Sfera stores documents prepared by accounting or exchanges data with its system.
 - The certificate's authoritative source, legal form, printing/issue process and relation to a specific Verification require separate clarification. Do not assume a Verification result printout is sufficient.
 - Detailed audit: `docs/checkpoints/2026-11-28-document-contract-audit.md`. Updated `docs/modules/document.md` and section 15.6 of `docs/modules/order.md`. No runtime code, API, database schema, migrations, frontend or production changes.
+
+
+### UPD document-origin decision — 2026-11-28
+
+- Для УПД допустимы два сценария: (1) бухгалтерия формирует документ в своей системе, сотрудник прикрепляет готовый файл к заказу в Sfera; (2) Sfera подготавливает данные, бухгалтерия формирует УПД в своей системе и возвращает его в Sfera.
+- В обоих сценариях Sfera учитывает документ в контексте заказа, факт оформления/получения и передачу заказчику. Учёт оформления и передачи — общий результат, а не третий взаимоисключающий вариант.
+- Не фиксировать единственный способ формирования или интеграции. Бухгалтерские расчёты и подтверждение оплаты остаются ответственностью бухгалтерии.
