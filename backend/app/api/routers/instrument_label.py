@@ -69,7 +69,10 @@ def get_label_by_value(
     try:
         return service.get_by_value(value)
     except InstrumentLabelNotFoundApplicationError:
-        raise HTTPException(status_code=404, detail="Instrument label not found") from None
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument label not found",
+        ) from None
 
 
 @router.post(
@@ -94,7 +97,10 @@ def bind_label(
     except InstrumentLabelNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Instrument label not found") from None
     except InstrumentNotFoundForLabelApplicationError:
-        raise HTTPException(status_code=404, detail="Instrument not found") from None
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument not found",
+        ) from None
     except InstrumentLabelNotAvailableApplicationError:
         raise HTTPException(
             status_code=409,
