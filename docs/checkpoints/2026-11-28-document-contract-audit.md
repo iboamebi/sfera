@@ -95,7 +95,7 @@ The document-origin flow must therefore not be hard-coded to a single direction 
 - Do not assume `file_path` is a secure or operational file-storage solution.
 - Do not treat `DocumentTemplate.version` as issued-document version history.
 - Do not treat a Verification result/card printout as a legally valid paper certificate without checking the applicable requirements and authoritative source.
-- The certificate must be associated with the specific Verification execution/result, not only the Order, if the business workflow is implemented.
+- The acceptance act must preserve the actual accepted-instrument list as evidence of custody transfer. The certificate must be associated with the specific Verification execution/result, not only the Order, if the business workflow is implemented.
 - Keep acceptance act, UPD, verification certificate and additional agreement as distinct document purposes and events.
 - At this stage, an additional agreement is stored as a document linked to the order with its changes recorded; no separate domain entity or workflow is introduced.
 - Keep accounting calculations and payment confirmation outside the Document module's assumed responsibility.
@@ -104,7 +104,7 @@ The document-origin flow must therefore not be hard-coded to a single direction 
 
 Before implementation, clarify the smallest real workflow for each document:
 
-1. Acceptance act: whether it is generated in Sfera from received OrderItems, filled manually, or attached after preparation elsewhere; who signs and whether acceptance can be partial.
+1. Acceptance act: its business purpose is evidence of custody transfer. It records the actual list of instruments received from the customer during handover and is certified by signature(s) of the transfer participants. The exact form, requisites and signing arrangement remain to be designed. Initially the process must be able to retain the signed act; later, if Sfera's document functionality proves useful in practice, generation from the recorded accepted-instrument list may be added. Do not make in-system generation a prerequisite for the initial workflow.
 2. UPD: two document-origin scenarios are confirmed: attach a ready UPD from the accounting system, or prepare data in Sfera and receive the UPD formed by accounting. In both cases Sfera records the document against the order and tracks formation/receipt and transfer to the customer. Exact exchange format and the full set of tracked facts remain to be defined.
 3. Verification certificate: authoritative source of certificate data/file, exact required content/form, who prints/issues it, how customer request is recorded, and how the issued copy is associated with a specific Verification.
 4. Additional agreement: which file formats are accepted and what minimum change summary must be retained alongside the file.
