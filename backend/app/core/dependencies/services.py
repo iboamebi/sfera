@@ -34,6 +34,9 @@ from app.application.device.services.device_site_assignment_application_service 
 from app.application.diagnostic.services.diagnostic_application_service import (
     DiagnosticApplicationService,
 )
+from app.application.instrument_label.services.instrument_label_application_service import (
+    InstrumentLabelApplicationService,
+)
 from app.application.instrument_type.services import (
     instrument_type_application_service,
 )
@@ -92,6 +95,7 @@ from app.core.dependencies.repositories import (
     get_customer_repository,
     get_device_repository,
     get_diagnostic_repository,
+    get_instrument_label_repository,
     get_instrument_type_repository,
     get_material_repository,
     get_order_read_repository,
@@ -123,6 +127,9 @@ from app.domains.customer.repositories.customer_repository import CustomerReposi
 from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.diagnostic.repositories.diagnostic_repository import (
     DiagnosticRepository,
+)
+from app.domains.instrument_label.repositories.instrument_label_repository import (
+    InstrumentLabelRepository,
 )
 from app.domains.instrument_type.repositories.instrument_type_repository import (
     InstrumentTypeRepository,
@@ -373,6 +380,23 @@ def get_device_site_assignment_service(
     return DeviceSiteAssignmentApplicationService(
         device_repository,
         site_repository,
+        uow,
+        audit_operation_repository,
+        audit_repository,
+    )
+
+
+def get_instrument_label_service(
+    repository: InstrumentLabelRepository = Depends(get_instrument_label_repository),
+    device_repository: DeviceRepository = Depends(get_device_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+    audit_operation_repository: AuditOperationRepository = Depends(get_audit_operation_repository),
+    audit_repository: AuditRepository = Depends(get_audit_repository),
+) -> InstrumentLabelApplicationService:
+    """Provide InstrumentLabel application service."""
+    return InstrumentLabelApplicationService(
+        repository,
+        device_repository,
         uow,
         audit_operation_repository,
         audit_repository,
