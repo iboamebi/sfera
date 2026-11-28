@@ -10,6 +10,8 @@ import { useNavigate, useParams } from "react-router";
 import { useOrder } from "../../features/orders/model/useOrder";
 import { OrderActions } from "../../features/orders/ui/OrderActions";
 import { OrderDetails } from "../../features/orders/ui/OrderDetails";
+import { OrderReadinessAction } from "../../features/orders/ui/OrderReadinessAction";
+import { useOrderReadiness } from "../../features/orders/model/useOrderReadiness";
 import { OrderError } from "../../features/orders/ui/OrderError";
 
 export function OrderPage() {
@@ -18,6 +20,10 @@ export function OrderPage() {
   const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
   const returnTo = requestedReturnTo === "/verifications" ? "/verifications" : "/orders";
   const { data, error, isLoading } = useOrder(orderId ?? "");
+  const readinessQuery = useOrderReadiness(
+    orderId ?? "",
+    data?.status === "IN_WORK",
+  );
 
   if (isLoading) {
     return <Typography>Loading...</Typography>;
@@ -42,6 +48,22 @@ export function OrderPage() {
       </Button>
 
       <OrderDetails order={data} />
+
+      {data.status === "IN_WORK" && (
+        <Card variant="outlined">
+          <CardContent>
+            <Stack spacing={1.5}>
+              <Typography variant="h6">Готовность к выдаче</Typography>
+              <OrderReadinessAction
+                order={data}
+                readiness={readinessQuery.data}
+                isLoading={readinessQuery.isLoading}
+                isError={readinessQuery.isError}
+              />
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       {data.status === "NEW" && (
         <Card variant="outlined">
