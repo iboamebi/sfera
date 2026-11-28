@@ -117,5 +117,5 @@ def create_verification(
     except OrderCannotAcceptNewWorkApplicationError:
         raise HTTPException(
             status_code=409,
-            detail="Cannot add work to an issued or closed order",
+            detail="Order status does not allow new work",
         ) from None
