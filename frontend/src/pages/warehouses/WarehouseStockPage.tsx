@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 
 import { useWarehouseStock } from "../../features/warehouse-stock/queries/useWarehouseStock";
 import { WarehouseStockTable } from "../../features/warehouse-stock/ui/WarehouseStockTable";
+import { WarehouseMovementForm } from "../../features/warehouse-stock/ui/WarehouseMovementForm";
 import { WarehouseMovementTable } from "../../features/warehouse-stock/ui/WarehouseMovementTable";
 
 export function WarehouseStockPage() {
