@@ -95,10 +95,14 @@ def start_repair(
         get_repair_service,
     ),
 ):
-    return service.start(
-        repair_id,
-        user,
-    )
+    try:
+        return service.start(repair_id, user)
+    except RepairNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Repair not found") from None
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order item not found") from None
+    except OrderCannotAcceptNewWorkApplicationError:
+        raise HTTPException(status_code=409, detail="Cannot start work for an issued or closed order") from None
 
 
 @router.post(
