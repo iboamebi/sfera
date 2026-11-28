@@ -137,6 +137,10 @@ app.include_router(
     dependencies=[Depends(require_password_change_completed)],
 )
 app.include_router(
+    instrument_label_router,
+    dependencies=[Depends(require_password_change_completed)],
+)
+app.include_router(
     instrument_type.router,
     dependencies=[Depends(require_password_change_completed)],
 )
