@@ -1,0 +1,64 @@
+"""Order readiness evaluation."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from app.domains.order.read_models.order_operation_execution import (
+    OrderOperationExecution,
+)
+from app.domains.order.value_objects.order_item_operation import OrderItemOperation
+
+
+@dataclass(frozen=True)
+class OrderReadiness:
+    """Computed readiness state and human-readable blockers."""
+
+    order_id: UUID
+    can_confirm: bool
+    blockers: tuple[str, ...]
+
+
+def evaluate_order_readiness(
+    order_id: UUID,
+    requested_operations: dict[UUID, set[OrderItemOperation]],
+    executions: list[OrderOperationExecution],
+) -> OrderReadiness:
+    """Evaluate every requested operation without allowing stale records to mask open work."""
+    blockers: list[str] = []
+    executions_by_key: dict[tuple[UUID, OrderItemOperation], list[OrderOperationExecution]] = {}
+
+    for execution in executions:
+        key = (execution.order_item_id, execution.operation)
+        executions_by_key.setdefault(key, []).append(execution)
+
+    for item_id, operations in requested_operations.items():
+        if not operations:
+            blockers.append(f"Позиция {item_id}: не указаны заказанные операции")
+            continue
+
+        for operation in sorted(operations, key=lambda value: value.value):
+            if operation == OrderItemOperation.SALE:
+                blockers.append(f"Позиция {item_id}: операция продажи ещё не реализована")
+                continue
+
+            records = sorted(
+                executions_by_key.get((item_id, operation), []),
+                key=lambda value: (value.created_at, value.status),
+            )
+            if not records:
+                blockers.append(f"Позиция {item_id}: нет выполнения операции {operation.value}")
+                continue
+
+            open_records = [record for record in records if not record.completed]
+            if open_records:
+                blockers.append(f"Позиция {item_id}: операция {operation.value} не завершена")
+                continue
+
+            if not records[-1].completed:
+                blockers.append(f"Позиция {item_id}: последнее выполнение {operation.value} не завершено")
+
+    return OrderReadiness(
+        order_id=order_id,
+        can_confirm=not blockers,
+        blockers=tuple(blockers),
+    )
