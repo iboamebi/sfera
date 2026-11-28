@@ -43,7 +43,7 @@ def evaluate_order_readiness(
 
             records = sorted(
                 executions_by_key.get((item_id, operation), []),
-                key=lambda value: (value.created_at, value.status),
+                key=lambda value: (value.created_at, str(value.id)),
             )
             if not records:
                 blockers.append(f"Позиция {item_id}: нет выполнения операции {operation.value}")
