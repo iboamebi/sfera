@@ -2622,3 +2622,14 @@ v2.2 — принятая целевая продуктовая концепци
 - При выдаче СИ по требованию заказчика необходимо выдать бумажное свидетельство о поверке. Это условный документный сценарий, запускаемый требованием заказчика; он не обязателен для каждой выдачи автоматически.
 - Акт приёма, УПД и свидетельство о поверке — разные документы с разными основаниями и моментами формирования. Сквозные процессы пока не реализованы/не подтверждены; требуется отдельный аудит фактических Document/DocumentTemplate контрактов, шаблонов, нумерации, подписания, хранения, бухгалтерской интеграции и источников данных для свидетельства. Не предполагать, что свидетельство можно заменить распечаткой карточки результата поверки.
 - Обновлены `docs/modules/order.md`, `docs/modules/order_products.md` и `docs/AI_CONTEXT.md`. Runtime-код, API, БД, миграции, frontend и production не изменялись.
+
+
+## Document module audit — 2026-11-28
+
+- GitHub audit at `develop` commit `11901710286d7340c64b1d9436f69a0649f7ba31` confirmed only basic ORM persistence: `Document` (optional order/template links, name, file_path, comment) and `DocumentTemplate` (name, string document_type/version, template_path, description). Both are in model_registry and initial migration.
+- No Document domain/Application/repository/API/frontend workflow, document tests or dedicated file-storage adapter were found. `file_path` alone does not establish secure file storage.
+- Current Document has no direct OrderItem/Instrument/Verification links. Current Verification stores result/decision facts but no certificate file or number. An order-level document link cannot identify the exact Verification for a paper certificate.
+- Confirmed document requirements remain: acceptance act on receiving customer instruments; UPD and related accounting documents on order issue; paper verification certificate on customer request; additional agreement stored as a document linked to the order, without a separate agreement entity/workflow for now.
+- Accounting calculations and payment confirmation remain the responsibility of accounting. The future UPD workflow must clarify whether Sfera stores documents prepared by accounting or exchanges data with its system.
+- The certificate's authoritative source, legal form, printing/issue process and relation to a specific Verification require separate clarification. Do not assume a Verification result printout is sufficient.
+- Detailed audit: `docs/checkpoints/2026-11-28-document-contract-audit.md`. Updated `docs/modules/document.md` and section 15.6 of `docs/modules/order.md`. No runtime code, API, database schema, migrations, frontend or production changes.
