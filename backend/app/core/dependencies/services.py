@@ -390,7 +390,9 @@ def get_instrument_label_service(
     repository: InstrumentLabelRepository = Depends(get_instrument_label_repository),
     device_repository: DeviceRepository = Depends(get_device_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
-    audit_operation_repository: AuditOperationRepository = Depends(get_audit_operation_repository),
+    audit_operation_repository: AuditOperationRepository = Depends(
+        get_audit_operation_repository,
+    ),
     audit_repository: AuditRepository = Depends(get_audit_repository),
 ) -> InstrumentLabelApplicationService:
     """Provide InstrumentLabel application service."""
