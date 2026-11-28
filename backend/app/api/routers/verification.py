@@ -8,6 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.dependencies.auth import get_current_user
 from app.api.security.csrf import require_csrf
+from app.application.order.exceptions import (
+    OrderCannotAcceptNewWorkApplicationError,
+)
 from app.application.verification.commands.create_verification import (
     CreateVerificationCommand,
 )
@@ -110,4 +113,9 @@ def create_verification(
         raise HTTPException(
             status_code=422,
             detail="Verification requires a concrete instrument",
+        ) from None
+    except OrderCannotAcceptNewWorkApplicationError:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot add work to an issued or closed order",
         ) from None
