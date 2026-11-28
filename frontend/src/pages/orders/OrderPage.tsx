@@ -7,6 +7,7 @@ import {
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router";
 
+import { useCurrentUser } from "../../features/auth/model/useCurrentUser";
 import { useOrder } from "../../features/orders/model/useOrder";
 import { OrderActions } from "../../features/orders/ui/OrderActions";
 import { OrderDetails } from "../../features/orders/ui/OrderDetails";
@@ -19,6 +20,7 @@ export function OrderPage() {
   const navigate = useNavigate();
   const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
   const returnTo = requestedReturnTo === "/verifications" ? "/verifications" : "/orders";
+  const { data: currentUser } = useCurrentUser();
   const { data, error, isLoading } = useOrder(orderId ?? "");
   const readinessQuery = useOrderReadiness(
     orderId ?? "",
@@ -59,6 +61,9 @@ export function OrderPage() {
                 readiness={readinessQuery.data}
                 isLoading={readinessQuery.isLoading}
                 isError={readinessQuery.isError}
+                canConfirm={["admin", "technician", "metrologist"].includes(
+                  currentUser?.role ?? "",
+                )}
               />
             </Stack>
           </CardContent>
