@@ -1,8 +1,8 @@
 import uuid
 from enum import StrEnum
 
-from sqlalchemy import Enum as SqlEnum
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, Enum as SqlEnum
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base_model import BaseModel
@@ -14,12 +14,27 @@ class LabelType(StrEnum):
     DATAMATRIX = "DATAMATRIX"
 
 
+class LabelStatus(StrEnum):
+    AVAILABLE = "AVAILABLE"
+    BOUND = "BOUND"
+    REPLACED = "REPLACED"
+    VOIDED = "VOIDED"
+
+
 class InstrumentLabel(BaseModel):
     __tablename__ = "instrument_labels"
+    __table_args__ = (
+        CheckConstraint(
+            "(status = 'AVAILABLE' AND instrument_id IS NULL) "
+            "OR (status IN ('BOUND', 'REPLACED') AND instrument_id IS NOT NULL) "
+            "OR (status = 'VOIDED' AND instrument_id IS NULL)",
+            name="ck_instrument_labels_status_instrument",
+        ),
+    )
 
-    instrument_id: Mapped[uuid.UUID] = mapped_column(
+    instrument_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("instruments.id"),
-        nullable=False,
+        nullable=True,
     )
 
     label_type: Mapped[LabelType] = mapped_column(
@@ -33,12 +48,7 @@ class InstrumentLabel(BaseModel):
         unique=True,
     )
 
-    is_active: Mapped[bool] = mapped_column(
-        default=True,
+    status: Mapped[LabelStatus] = mapped_column(
+        SqlEnum(LabelStatus),
         nullable=False,
-    )
-
-    replacement_reason: Mapped[str | None] = mapped_column(
-        Text,
-        nullable=True,
     )
