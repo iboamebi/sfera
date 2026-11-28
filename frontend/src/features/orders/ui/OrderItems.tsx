@@ -289,13 +289,13 @@ export function OrderItems({
     name: string;
     serialNumber: string;
   }) => {
-    if (!creatingDeviceItemId) return;
+    const itemId = creatingDeviceItemId;
+    if (!itemId) return;
 
     createDeviceMutation.mutate(
       { ...data, customerId },
       {
         onSuccess: (device) => {
-          const itemId = creatingDeviceItemId;
           setCreatingDeviceItemId(null);
           setSelectedInstrumentId(device.id);
           void completeInstrumentAssignment(itemId, device.id);
@@ -611,7 +611,14 @@ export function OrderItems({
                                     label="Код метки — отсканируйте QR или штрихкод"
                                     size="small"
                                     value={labelValue}
-                                    disabled={lookupLabelMutation.isPending || scannedLabel?.status === "BOUND"}
+                                    autoFocus
+                                    disabled={
+                                      lookupLabelMutation.isPending ||
+                                      bindLabelMutation.isPending ||
+                                      assignInstrumentMutation.isPending ||
+                                      createDeviceMutation.isPending ||
+                                      scannedLabel?.status === "BOUND"
+                                    }
                                     onChange={(event) => {
                                       setLabelValue(event.target.value);
                                       setScannedLabel(null);
@@ -629,7 +636,13 @@ export function OrderItems({
                                     <Button
                                       size="small"
                                       variant="outlined"
-                                      disabled={lookupLabelMutation.isPending || !labelValue.trim()}
+                                      disabled={
+                                        lookupLabelMutation.isPending ||
+                                        bindLabelMutation.isPending ||
+                                        assignInstrumentMutation.isPending ||
+                                        createDeviceMutation.isPending ||
+                                        !labelValue.trim()
+                                      }
                                       onClick={lookupScannedLabel}
                                     >
                                       {lookupLabelMutation.isPending ? "Проверка..." : "Проверить метку"}
@@ -637,15 +650,32 @@ export function OrderItems({
                                     {!scannedLabel && !continueWithoutLabel && (
                                       <Button
                                         size="small"
-                                        onClick={() => setContinueWithoutLabel(true)}
+                                        disabled={
+                                          lookupLabelMutation.isPending ||
+                                          bindLabelMutation.isPending ||
+                                          assignInstrumentMutation.isPending
+                                        }
+                                        onClick={() => {
+                                          setContinueWithoutLabel(true);
+                                          setLabelScanError(null);
+                                          lookupLabelMutation.reset();
+                                        }}
                                       >
                                         Продолжить без метки
                                       </Button>
                                     )}
                                   </Stack>
                                   {scannedLabel && (
-                                    <Alert severity="success">
-                                      Метка {scannedLabel.value} выпущена и свободна. После выбора или создания карточки она будет привязана к этому СИ.
+                                    <Alert
+                                      severity={
+                                        scannedLabel.status === "AVAILABLE"
+                                          ? "success"
+                                          : "info"
+                                      }
+                                    >
+                                      {scannedLabel.status === "AVAILABLE"
+                                        ? `Метка ${scannedLabel.value} выпущена и свободна. После выбора или создания карточки она будет привязана к этому СИ.`
+                                        : `Метка ${scannedLabel.value} уже привязана к СИ ${scannedLabel.instrumentId}. Завершите назначение этой карточки позиции заказа.`}
                                     </Alert>
                                   )}
                                   {lookupLabelMutation.isError && (
@@ -692,8 +722,13 @@ export function OrderItems({
                                     </Stack>
                                   ) : (
                                     <>
-                                      <DeviceSelector
-                                        value={selectedInstrumentId}
+                                      {scannedLabel?.status === "BOUND" ? (
+                                        <Alert severity="info">
+                                          Используется уже связанная с меткой карточка СИ. Изменить прибор для этой метки нельзя.
+                                        </Alert>
+                                      ) : (
+                                        <DeviceSelector
+                                          value={selectedInstrumentId}
                                         customerId={customerId}
                                         excludedInstrumentIds={items.flatMap((otherItem) =>
                                           otherItem.id !== item.id && otherItem.instrumentId
@@ -709,8 +744,9 @@ export function OrderItems({
                                           setNewDeviceSerialNumber(serialNumber);
                                           setCreatingDeviceItemId(item.id);
                                         }}
-                                        requireUnmatchedSerial
-                                      />
+                                          requireUnmatchedSerial
+                                        />
+                                      )}
                                       <Stack direction="row" spacing={1}>
                                         <Button
                                           size="small"
