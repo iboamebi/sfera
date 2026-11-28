@@ -2515,3 +2515,14 @@ v2.2 — принятая целевая продуктовая концепци
 - Product obligations must be resolved by issue or an explicit customer-approved cancellation/other resolution before the order is considered fully issued/closed. An impossible supply alone does not close the obligation. Exact effects on COMPLETED / ISSUED / CLOSED require a separate lifecycle decision; preserve the current instrument readiness implementation until that decision is made.
 - Documentation added/updated: `docs/modules/order_products.md` and section 15 of `docs/modules/order.md`. No runtime code, API, database schema, migration, frontend or production state changed.
 - Next: review the documented open questions, then perform a fresh code audit of Material/Warehouse/Order/Pricing/Document before defining the minimal domain and transaction contracts.
+
+
+## Order product items — уточнение бизнес-правил — 2026-11-28
+
+- Продажа товарной позиции может быть согласована с заказчиком до фактического поступления товара. Это коммерческое согласование не разрешает физическую передачу: передача возможна только при наличии доступного товара.
+- Если передача не осуществляется сразу, фактически доступное количество резервируется под конкретную товарную позицию. Если товара нет, резерв не создаётся; поступление позже не резервирует товар автоматически.
+- Оплата находится вне процесса продажи/склада: бухгалтерия передаёт сведения об оплате либо отдельно подтверждает факт оплаты. Технический интеграционный контракт и финансовые документы требуют аудита.
+- Зависшая позиция требует явного решения: продолжить ожидание, согласовать отмену количества или замену. При замене создаётся новая товарная позиция; исходная позиция и история сохраняются, между позициями нужна прослеживаемая связь.
+- Заказ нельзя закрыть, пока товарные обязательства не исполнены либо изменение, замена или отмена не согласованы с заказчиком и не зафиксированы. Невозможность поставки сама по себе обязательство не закрывает.
+- Остаётся согласовать точное влияние товарных позиций на `COMPLETED` и `ISSUED`. Текущую готовность работ по СИ не менять до отдельного решения.
+- Документы `docs/modules/order_products.md` и раздел 15 `docs/modules/order.md` уточнены. Runtime-код, API, схема БД, миграции, frontend и production не изменялись.
