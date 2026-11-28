@@ -22,6 +22,9 @@ import {
 import { useNavigate } from "react-router";
 
 import { useAssignOrderItemInstrument } from "../add-order-item/model/useAssignOrderItemInstrument";
+import { useBindInstrumentLabel } from "../../instrument-label/model/useBindInstrumentLabel";
+import { useLookupInstrumentLabel } from "../../instrument-label/model/useLookupInstrumentLabel";
+import type { InstrumentLabelRead } from "../../instrument-label/model/types";
 import { useCreateDevice } from "../../devices/model/useCreateDevice";
 import { CreateDeviceForm } from "../../devices/ui/CreateDeviceForm";
 import { useDeleteOrderItem } from "../add-order-item/model/useDeleteOrderItem";
@@ -129,6 +132,8 @@ export function OrderItems({
   const navigate = useNavigate();
   const updateMutation = useUpdateOrderItem(orderId);
   const assignInstrumentMutation = useAssignOrderItemInstrument(orderId);
+  const lookupLabelMutation = useLookupInstrumentLabel();
+  const bindLabelMutation = useBindInstrumentLabel();
   const createDeviceMutation = useCreateDevice();
   const deleteMutation = useDeleteOrderItem(orderId);
   const createVerificationMutation = useCreateVerification(orderId);
@@ -138,6 +143,10 @@ export function OrderItems({
   const [creatingDeviceItemId, setCreatingDeviceItemId] = useState<string | null>(null);
   const [newDeviceSerialNumber, setNewDeviceSerialNumber] = useState("");
   const [selectedInstrumentId, setSelectedInstrumentId] = useState("");
+  const [labelValue, setLabelValue] = useState("");
+  const [scannedLabel, setScannedLabel] = useState<InstrumentLabelRead | null>(null);
+  const [continueWithoutLabel, setContinueWithoutLabel] = useState(false);
+  const [labelScanError, setLabelScanError] = useState<string | null>(null);
   const [creatingVerificationItemId, setCreatingVerificationItemId] = useState<string | null>(null);
   const [verificationDate, setVerificationDate] = useState(getTodayDate);
   const [verificationType, setVerificationType] = useState<VerificationType>("PRIMARY");
@@ -185,30 +194,94 @@ export function OrderItems({
     deleteMutation.mutate(itemId);
   };
 
+  const resetLabelScan = () => {
+    setLabelValue("");
+    setScannedLabel(null);
+    setContinueWithoutLabel(false);
+    setLabelScanError(null);
+    lookupLabelMutation.reset();
+    bindLabelMutation.reset();
+  };
+
   const startAssigningInstrument = (item: OrderItem) => {
     setAssigningItemId(item.id);
     setSelectedInstrumentId("");
+    resetLabelScan();
+    assignInstrumentMutation.reset();
   };
 
   const cancelAssigningInstrument = () => {
     setAssigningItemId(null);
     setSelectedInstrumentId("");
+    resetLabelScan();
+  };
+
+  const lookupScannedLabel = () => {
+    const value = labelValue.trim();
+    if (!value) return;
+
+    setScannedLabel(null);
+    setLabelScanError(null);
+    lookupLabelMutation.mutate(value, {
+      onSuccess: (label) => {
+        if (label.status !== "AVAILABLE" || label.instrumentId !== null) {
+          setLabelScanError(
+            label.status === "BOUND"
+              ? "Эта метка уже привязана к карточке СИ."
+              : `Метка недоступна для привязки: ${label.status}.`,
+          );
+          return;
+        }
+
+        setScannedLabel(label);
+        setContinueWithoutLabel(false);
+      },
+    });
+  };
+
+  const completeInstrumentAssignment = async (
+    itemId: string,
+    instrumentId: string,
+  ) => {
+    if (!scannedLabel && !continueWithoutLabel) return;
+
+    setLabelScanError(null);
+
+    try {
+      if (scannedLabel) {
+        let label = scannedLabel;
+
+        if (label.status === "AVAILABLE") {
+          label = await bindLabelMutation.mutateAsync({
+            labelId: label.id,
+            instrumentId,
+          });
+          setScannedLabel(label);
+        }
+
+        if (
+          label.status !== "BOUND" ||
+          label.instrumentId !== instrumentId
+        ) {
+          setLabelScanError(
+            "Метка уже связана с другой карточкой СИ. Проверьте выбранный прибор.",
+          );
+          return;
+        }
+      }
+
+      await assignInstrumentMutation.mutateAsync({ itemId, instrumentId });
+      setAssigningItemId(null);
+      setSelectedInstrumentId("");
+      resetLabelScan();
+    } catch {
+      // Mutation errors are displayed in the expanded order-item row.
+    }
   };
 
   const saveInstrumentAssignment = (itemId: string) => {
-    if (!selectedInstrumentId) {
-      return;
-    }
-
-    assignInstrumentMutation.mutate(
-      { itemId, instrumentId: selectedInstrumentId },
-      {
-        onSuccess: () => {
-          setAssigningItemId(null);
-          setSelectedInstrumentId("");
-        },
-      },
-    );
+    if (!selectedInstrumentId) return;
+    void completeInstrumentAssignment(itemId, selectedInstrumentId);
   };
 
   const createDeviceForItem = (data: {
@@ -225,15 +298,7 @@ export function OrderItems({
           const itemId = creatingDeviceItemId;
           setCreatingDeviceItemId(null);
           setSelectedInstrumentId(device.id);
-          assignInstrumentMutation.mutate(
-            { itemId, instrumentId: device.id },
-            {
-              onSuccess: () => {
-                setAssigningItemId(null);
-                setSelectedInstrumentId("");
-              },
-            },
-          );
+          void completeInstrumentAssignment(itemId, device.id);
         },
       },
     );
@@ -245,6 +310,7 @@ export function OrderItems({
     setCreatingDeviceItemId(null);
     setCreatingVerificationItemId(null);
     setSelectedInstrumentId("");
+    resetLabelScan();
   };
 
   return (
@@ -540,67 +606,137 @@ export function OrderItems({
                             {assigningItemId === item.id && (
                               <>
                                 <Typography variant="subtitle2">Назначение средства измерений</Typography>
-                                {creatingDeviceItemId === item.id ? (
-                                  <Stack spacing={1.5}>
-                                    <Typography variant="body2" color="text.secondary">
-                                      Новая карточка будет создана для этого заказчика без площадки. Площадку можно указать отдельно после создания.
-                                    </Typography>
-                                    <CreateDeviceForm
-                                      instrumentTypeId={item.instrumentTypeId ?? undefined}
-                                      initialSerialNumber={newDeviceSerialNumber}
-                                      isPending={createDeviceMutation.isPending}
-                                      onSubmit={createDeviceForItem}
-                                    />
-                                    {createDeviceMutation.isError && (
-                                      <Alert severity="error">{createDeviceMutation.error.message}</Alert>
-                                    )}
+                                <Stack spacing={1}>
+                                  <TextField
+                                    label="Код метки — отсканируйте QR или штрихкод"
+                                    size="small"
+                                    value={labelValue}
+                                    disabled={lookupLabelMutation.isPending || scannedLabel?.status === "BOUND"}
+                                    onChange={(event) => {
+                                      setLabelValue(event.target.value);
+                                      setScannedLabel(null);
+                                      setLabelScanError(null);
+                                      setContinueWithoutLabel(false);
+                                    }}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        lookupScannedLabel();
+                                      }
+                                    }}
+                                  />
+                                  <Stack direction="row" spacing={1}>
                                     <Button
                                       size="small"
-                                      disabled={createDeviceMutation.isPending}
-                                      onClick={() => setCreatingDeviceItemId(null)}
+                                      variant="outlined"
+                                      disabled={lookupLabelMutation.isPending || !labelValue.trim()}
+                                      onClick={lookupScannedLabel}
                                     >
-                                      Назад к поиску СИ
+                                      {lookupLabelMutation.isPending ? "Проверка..." : "Проверить метку"}
                                     </Button>
-                                  </Stack>
-                                ) : (
-                                  <>
-                                    <DeviceSelector
-                                      value={selectedInstrumentId}
-                                      customerId={customerId}
-                                      excludedInstrumentIds={items.flatMap((otherItem) =>
-                                        otherItem.id !== item.id && otherItem.instrumentId
-                                          ? [otherItem.instrumentId]
-                                          : [],
-                                      )}
-                                      instrumentTypeId={item.instrumentTypeId}
-                                      onChange={setSelectedInstrumentId}
-                                      onCreateDevice={(serialNumber) => {
-                                        setNewDeviceSerialNumber(serialNumber);
-                                        setCreatingDeviceItemId(item.id);
-                                      }}
-                                      requireUnmatchedSerial
-                                    />
-                                    {assignInstrumentMutation.isError && (
-                                      <Alert severity="error">{assignInstrumentMutation.error.message}</Alert>
-                                    )}
-                                    <Stack direction="row" spacing={1}>
+                                    {!scannedLabel && !continueWithoutLabel && (
                                       <Button
                                         size="small"
-                                        variant="contained"
-                                        disabled={assignInstrumentMutation.isPending || !selectedInstrumentId}
-                                        onClick={() => saveInstrumentAssignment(item.id)}
+                                        onClick={() => setContinueWithoutLabel(true)}
                                       >
-                                        Назначить СИ
+                                        Продолжить без метки
                                       </Button>
+                                    )}
+                                  </Stack>
+                                  {scannedLabel && (
+                                    <Alert severity="success">
+                                      Метка {scannedLabel.value} выпущена и свободна. После выбора или создания карточки она будет привязана к этому СИ.
+                                    </Alert>
+                                  )}
+                                  {lookupLabelMutation.isError && (
+                                    <Alert severity="error">
+                                      Не удалось найти метку. Проверьте код и повторите сканирование.
+                                    </Alert>
+                                  )}
+                                  {labelScanError && (
+                                    <Alert severity="error">{labelScanError}</Alert>
+                                  )}
+                                  {bindLabelMutation.isError && (
+                                    <Alert severity="error">
+                                      Не удалось привязать метку: {bindLabelMutation.error.message}
+                                    </Alert>
+                                  )}
+                                  {assignInstrumentMutation.isError && (
+                                    <Alert severity="error">
+                                      Не удалось назначить СИ: {assignInstrumentMutation.error.message}
+                                    </Alert>
+                                  )}
+                                </Stack>
+                                {(scannedLabel || continueWithoutLabel) && (
+                                  creatingDeviceItemId === item.id ? (
+                                    <Stack spacing={1.5}>
+                                      <Typography variant="body2" color="text.secondary">
+                                        Новая карточка будет создана для этого заказчика без узла. Узел можно указать отдельно после создания.
+                                      </Typography>
+                                      <CreateDeviceForm
+                                        instrumentTypeId={item.instrumentTypeId ?? undefined}
+                                        initialSerialNumber={newDeviceSerialNumber}
+                                        isPending={createDeviceMutation.isPending}
+                                        onSubmit={createDeviceForItem}
+                                      />
+                                      {createDeviceMutation.isError && (
+                                        <Alert severity="error">{createDeviceMutation.error.message}</Alert>
+                                      )}
                                       <Button
                                         size="small"
-                                        disabled={assignInstrumentMutation.isPending}
-                                        onClick={cancelAssigningInstrument}
+                                        disabled={createDeviceMutation.isPending}
+                                        onClick={() => setCreatingDeviceItemId(null)}
                                       >
-                                        Отмена
+                                        Назад к поиску СИ
                                       </Button>
                                     </Stack>
-                                  </>
+                                  ) : (
+                                    <>
+                                      <DeviceSelector
+                                        value={selectedInstrumentId}
+                                        customerId={customerId}
+                                        excludedInstrumentIds={items.flatMap((otherItem) =>
+                                          otherItem.id !== item.id && otherItem.instrumentId
+                                            ? [otherItem.instrumentId]
+                                            : [],
+                                        )}
+                                        instrumentTypeId={item.instrumentTypeId}
+                                        onChange={(deviceId) => {
+                                          setSelectedInstrumentId(deviceId);
+                                          setLabelScanError(null);
+                                        }}
+                                        onCreateDevice={(serialNumber) => {
+                                          setNewDeviceSerialNumber(serialNumber);
+                                          setCreatingDeviceItemId(item.id);
+                                        }}
+                                        requireUnmatchedSerial
+                                      />
+                                      <Stack direction="row" spacing={1}>
+                                        <Button
+                                          size="small"
+                                          variant="contained"
+                                          disabled={
+                                            bindLabelMutation.isPending ||
+                                            assignInstrumentMutation.isPending ||
+                                            !selectedInstrumentId
+                                          }
+                                          onClick={() => saveInstrumentAssignment(item.id)}
+                                        >
+                                          Назначить СИ
+                                        </Button>
+                                        <Button
+                                          size="small"
+                                          disabled={
+                                            bindLabelMutation.isPending ||
+                                            assignInstrumentMutation.isPending
+                                          }
+                                          onClick={cancelAssigningInstrument}
+                                        >
+                                          Отмена
+                                        </Button>
+                                      </Stack>
+                                    </>
+                                  )
                                 )}
                               </>
                             )}
