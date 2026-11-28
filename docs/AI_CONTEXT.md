@@ -2714,3 +2714,35 @@ v2.2 — принятая целевая продуктовая концепци
 - Пример: поступили 20 приборов — выпущены и наклеены 20 меток, в заказе обрабатываются 20 позиций, по каждой сканируется метка и заполняется карточка.
 - Количество меток определяется фактической партией; обязательная печать фиксированными пакетами/тиражами не требуется. Метки выпускаются по запросу сотрудника.
 - Это целевой сценарий, не подтверждение существующей реализации. Обновлены `docs/modules/device.md` и раздел 7 `docs/modules/order.md`. Runtime-код, API, БД, миграции, frontend и production не изменялись.
+
+
+## Instrument Label checkpoint (2026-11-29)
+
+Instrument label lifecycle and order-intake scanning are implemented on `develop`.
+
+Backend:
+- `InstrumentLabel` supports explicit issue, lookup by value, bind, replace and void.
+- States: `AVAILABLE`, `BOUND`, `REPLACED`, `VOIDED`.
+- Replacement retains the old label-to-instrument link and binds the new label to the same instrument.
+- Void is restricted to an unbound available label; replacement and void require a reason.
+- Issue/bind/replace/void actions are recorded in append-only audit records.
+- Backend local validation: 426 passed, 2 skipped; Ruff check and format check passed.
+- Migration `f4c8a2e1b730` was applied locally.
+
+Frontend:
+- OrderItem intake supports scanning a label with a keyboard-wedge scanner (code followed by Enter).
+- An available label can be bound to an existing or newly created Device; a bound label resolves its existing Device.
+- The resolved Device is assigned to the current OrderItem. The existing explicit continue-without-label path remains.
+- Bulk OrderItem creation was not changed.
+- Local frontend validation: `npm run typecheck` and `npm run build` passed on 2026-11-29.
+- Browser input cannot reliably distinguish a hardware scanner from manual keyboard typing; camera scanning is not implemented.
+
+Not yet implemented:
+- automatic code generation;
+- explicit batch issuance UI and printing/layouts;
+- reprint action/audit;
+- in-browser camera scanning.
+
+Code format and physical label/printer format remain open design decisions. Codes must be unique, independent of Device IDs, and permanently non-reusable after binding or voiding.
+
+Frontend dependency audit reported 5 high-severity vulnerabilities after `npm ci`. Build/typecheck succeeded, but advisory details have not yet been reviewed. Do not apply `npm audit fix` without inspecting the dependency paths and breaking-change impact.
