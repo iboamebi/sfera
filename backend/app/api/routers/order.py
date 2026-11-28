@@ -1,6 +1,4 @@
-"""
-Order API router.
-"""
+"""Order API router."""
 
 from uuid import UUID
 
@@ -18,10 +16,6 @@ from app.application.order.commands.delete_order_item import DeleteOrderItemComm
 from app.application.order.commands.register_order import RegisterOrderCommand
 from app.application.order.commands.update_order import UpdateOrderCommand
 from app.application.order.commands.update_order_item import UpdateOrderItemCommand
-from app.application.order.services.order_readiness_application_service import (
-    OrderReadinessApplicationService,
-    OrderReadinessBlockedApplicationError,
-)
 from app.application.order.exceptions import (
     InstrumentAlreadyInActiveOrderApplicationError,
     InstrumentAlreadyInOrderApplicationError,
@@ -31,6 +25,10 @@ from app.application.order.exceptions import (
 from app.application.order.queries.order_read_service import OrderReadService
 from app.application.order.services.order_application_service import (
     OrderApplicationService,
+)
+from app.application.order.services.order_readiness_application_service import (
+    OrderReadinessApplicationService,
+    OrderReadinessBlockedApplicationError,
 )
 from app.core.dependencies.services import (
     get_order_read_service,
