@@ -17,7 +17,7 @@ export function useCreateWarehouseMovement() {
         queryKey: warehouseStockKeys.byWarehouse(variables.warehouseId),
       });
       queryClient.invalidateQueries({
-        queryKey: warehouseMovementKeys.byWarehouse(variables.warehouseId),
+        queryKey: [...warehouseMovementKeys.all, variables.warehouseId],
       });
     },
   });
