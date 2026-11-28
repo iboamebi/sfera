@@ -1,16 +1,14 @@
-"""
-Application service for repair use cases.
-"""
+"""Application service for repair use cases."""
 
 from uuid import UUID, uuid4
 
 from app.application.authorization.authorization import require_role
-from app.application.repair.commands.create_repair import (
-    CreateRepairCommand,
-)
 from app.application.order.exceptions import (
     OrderCannotAcceptNewWorkApplicationError,
     OrderNotFoundApplicationError,
+)
+from app.application.repair.commands.create_repair import (
+    CreateRepairCommand,
 )
 from app.application.repair.exceptions import (
     RepairNotFoundApplicationError,
