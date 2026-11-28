@@ -78,6 +78,17 @@ The `Instrument` model has no document/passport relationship. An order-level `Do
 
 The table describes current capability only; it does not prescribe that all documents must be generated inside Sfera. In particular, accounting calculations and payment confirmation remain the responsibility of accounting.
 
+### UPD: two supported document-origin scenarios
+
+Both workflows are valid and must be supported by the future Document contract:
+
+1. Accounting prepares the UPD in its own system; an employee attaches the ready document to the order in Sfera.
+2. Sfera prepares the required data for accounting; accounting forms the UPD in its own system and returns the resulting document to Sfera.
+
+In both scenarios Sfera records the UPD against the order and tracks its formation/receipt and transfer to the customer. This tracking is the common outcome of both workflows, not a third mutually exclusive generation mode. Sfera does not replace accounting calculations or accounting confirmation of payment.
+
+The document-origin flow must therefore not be hard-coded to a single direction of exchange.
+
 ## 4. Boundaries
 
 - Do not describe the existing ORM models as a functioning document module.
