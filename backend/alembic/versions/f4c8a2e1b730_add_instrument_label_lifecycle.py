@@ -35,7 +35,7 @@ def upgrade() -> None:
     )
     op.execute(
         "UPDATE instrument_labels SET status = "
-        "CASE WHEN is_active THEN 'BOUND' ELSE 'REPLACED' END"
+        "(CASE WHEN is_active THEN 'BOUND' ELSE 'REPLACED' END)::labelstatus"
     )
     op.alter_column("instrument_labels", "status", nullable=False)
 
