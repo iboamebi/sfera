@@ -17,7 +17,10 @@ from app.application.instrument_label.exceptions import (
     InstrumentNotFoundForLabelApplicationError,
 )
 from app.domains.device.repositories.device_repository import DeviceRepository
-from app.domains.instrument_label.entities.instrument_label import InstrumentLabel
+from app.domains.instrument_label.entities.instrument_label import (
+    InstrumentLabel,
+    LabelStatus,
+)
 from app.domains.instrument_label.repositories.instrument_label_repository import (
     InstrumentLabelRepository,
 )
@@ -98,7 +101,7 @@ class InstrumentLabelApplicationService:
             if self._device_repository.get(command.instrument_id) is None:
                 raise InstrumentNotFoundForLabelApplicationError
 
-            if label.status is not label.status.AVAILABLE:
+            if label.status is not LabelStatus.AVAILABLE:
                 raise InstrumentLabelNotAvailableApplicationError
 
             label.bind(command.instrument_id)
