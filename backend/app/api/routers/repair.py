@@ -80,7 +80,7 @@ def create_repair(
     except OrderNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Order item not found") from None
     except OrderCannotAcceptNewWorkApplicationError:
-        raise HTTPException(status_code=409, detail="Cannot add work to an issued or closed order") from None
+        raise HTTPException(status_code=409, detail="Order status does not allow work to start") from None
 
 
 @router.post(
@@ -102,7 +102,7 @@ def start_repair(
     except OrderNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Order item not found") from None
     except OrderCannotAcceptNewWorkApplicationError:
-        raise HTTPException(status_code=409, detail="Cannot start work for an issued or closed order") from None
+        raise HTTPException(status_code=409, detail="Order status does not allow work to start") from None
 
 
 @router.post(
