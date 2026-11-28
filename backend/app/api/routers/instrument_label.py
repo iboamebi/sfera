@@ -19,7 +19,7 @@ from app.application.instrument_label.exceptions import (
     InstrumentNotFoundForLabelApplicationError,
 )
 from app.application.instrument_label.services import (
-    instrument_label_application_service,
+    instrument_label_application_service as label_service,
 )
 from app.core.dependencies.services import get_instrument_label_service
 from app.domains.user.entities.user import User
@@ -41,7 +41,7 @@ router = APIRouter(prefix="/instrument-labels", tags=["Instrument Labels"])
 def issue_label(
     data: InstrumentLabelIssue,
     user: User = Depends(get_current_user),
-    service: instrument_label_application_service.InstrumentLabelApplicationService = Depends(
+    service: label_service.InstrumentLabelApplicationService = Depends(
         get_instrument_label_service
     ),
 ):
