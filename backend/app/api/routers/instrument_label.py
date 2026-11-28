@@ -66,7 +66,9 @@ def issue_label(
 )
 def get_label_by_value(
     value: str,
-    service: InstrumentLabelApplicationService = Depends(get_instrument_label_service),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
 ):
     try:
         return service.get_by_value(value)
@@ -86,7 +88,9 @@ def bind_label(
     label_id: UUID,
     data: InstrumentLabelBind,
     user: User = Depends(get_current_user),
-    service: InstrumentLabelApplicationService = Depends(get_instrument_label_service),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
 ):
     try:
         return service.bind(
