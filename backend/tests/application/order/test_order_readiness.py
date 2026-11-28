@@ -16,6 +16,7 @@ def make_execution(
     created_at,
 ):
     return OrderOperationExecution(
+        id=uuid4(),
         order_item_id=item_id,
         operation=operation,
         status=status,
