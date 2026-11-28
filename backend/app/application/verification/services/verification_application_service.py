@@ -38,6 +38,7 @@ from app.application.verification.exceptions import (
     VerificationOrderItemNotFoundApplicationError,
 )
 from app.domains.order.repositories.order_repository import OrderRepository
+from app.domains.order.value_objects.order_status import OrderStatus
 from app.domains.user.entities.user import User
 from app.domains.user.value_objects.user_role import UserRole
 from app.domains.verification.entities.verification import Verification
@@ -95,7 +96,7 @@ class VerificationApplicationService:
         require_role(user, UserRole.METROLOGIST, UserRole.ADMIN)
 
         with self._uow:
-            order = self._order_repository.get_by_order_item_id(
+            order = self._order_repository.get_by_order_item_id_for_update(
                 command.order_item_id,
             )
             if order is None:
@@ -110,6 +111,9 @@ class VerificationApplicationService:
 
             if item.instrument_id is None:
                 raise VerificationInstrumentRequiredApplicationError
+
+            old_order_status = order.status.value
+            order.reopen_for_new_work()
 
             if self._repository.has_active_for_order_item(command.order_item_id):
                 raise VerificationAlreadyActiveApplicationError
@@ -130,6 +134,29 @@ class VerificationApplicationService:
 
             operation = AuditOperation(initiated_by=user.id)
             self._audit_operation_repository.save(operation)
+            if old_order_status != order.status.value:
+                self._order_repository.save(order)
+                self._audit_repository.save(
+                    AuditRecord(
+                        operation_id=operation.operation_id,
+                        actor_id=user.id,
+                        action="order.work_reopened",
+                        entity_type="order",
+                        entity_id=order.id,
+                        changes={
+                            "status": {
+                                "old": old_order_status,
+                                "new": order.status.value,
+                            },
+                            "operation": {
+                                "old": None,
+                                "new": "verification",
+                            },
+                        },
+                        reason="Создана новая операция после подтверждения готовности",
+                    )
+                )
+
             self._audit_repository.save(
                 AuditRecord(
                     operation_id=operation.operation_id,
