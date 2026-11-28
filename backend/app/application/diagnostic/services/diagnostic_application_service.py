@@ -5,12 +5,6 @@ Application service for diagnostic use cases.
 from uuid import UUID, uuid4
 
 from app.application.authorization.authorization import require_role
-from app.application.order.exceptions import (
-    OrderCannotAcceptNewWorkApplicationError,
-    OrderNotFoundApplicationError,
-)
-from app.domains.order.exceptions.order_exception import OrderException
-from app.domains.order.repositories.order_repository import OrderRepository
 from app.application.diagnostic.commands.complete_diagnostic import (
     CompleteDiagnosticCommand,
 )
@@ -23,6 +17,12 @@ from app.application.diagnostic.commands.set_recommendation import (
 from app.application.diagnostic.exceptions import (
     DiagnosticNotFoundApplicationError,
 )
+from app.application.order.exceptions import (
+    OrderCannotAcceptNewWorkApplicationError,
+    OrderNotFoundApplicationError,
+)
+from app.domains.order.exceptions.order_exception import OrderException
+from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.diagnostic.entities.diagnostic import Diagnostic
 from app.domains.diagnostic.repositories.diagnostic_repository import (
     DiagnosticRepository,
@@ -97,6 +97,7 @@ class DiagnosticApplicationService:
                 old_order_status = order.status.value
                 try:
                     order.reopen_for_new_work()
+                    order.start_work()
                 except OrderException:
                     raise OrderCannotAcceptNewWorkApplicationError from None
                 if old_order_status != order.status.value:
@@ -107,7 +108,11 @@ class DiagnosticApplicationService:
                         AuditRecord(
                             operation_id=operation.operation_id,
                             actor_id=user.id,
-                            action="order.work_reopened",
+                            action=(
+                                "order.work_reopened"
+                                if old_order_status == "COMPLETED"
+                                else "order.started_work"
+                            ),
                             entity_type="order",
                             entity_id=order.id,
                             changes={
