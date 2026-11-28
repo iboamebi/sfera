@@ -161,3 +161,17 @@ The confirmed order-document requirements are:
 Current `Document.order_id` can associate a document with an order, but cannot associate a verification certificate with one exact Verification or an acceptance record with one exact OrderItem. `Verification` currently stores result and decision facts but no certificate file/number. The `file_path` field does not establish a secure binary storage implementation.
 
 Detailed evidence and limits are recorded in `docs/checkpoints/2026-11-28-document-contract-audit.md`. These business requirements are not implemented by the existing ORM models.
+
+
+---
+
+# 10. UPD — варианты происхождения документа
+
+Для УПД должны поддерживаться два допустимых сценария:
+
+1. Бухгалтерия формирует УПД в своей системе, сотрудник прикрепляет готовый документ к заказу в Sfera.
+2. Sfera подготавливает необходимые данные для бухгалтерии; бухгалтерия формирует УПД в своей системе и возвращает готовый документ в Sfera.
+
+В обоих сценариях Sfera учитывает связь УПД с заказом, факт оформления/получения документа и факт передачи заказчику. Учёт оформления и передачи — общий результат этих сценариев, а не третий отдельный способ формирования.
+
+Sfera не подменяет бухгалтерские расчёты и подтверждение оплаты. Контракт не должен предполагать единственный обязательный способ обмена с бухгалтерией.
