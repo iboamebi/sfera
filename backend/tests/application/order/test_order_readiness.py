@@ -2,9 +2,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from app.application.order.queries.order_readiness import evaluate_order_readiness
+from app.domains.order.entities.order import Order
+from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.read_models.order_operation_execution import (
     OrderOperationExecution,
 )
+from app.domains.order.value_objects.order_number import OrderNumber
+from app.domains.order.value_objects.order_status import OrderStatus
 from app.domains.order.value_objects.order_item_operation import OrderItemOperation
 
 
@@ -145,3 +149,52 @@ def test_empty_requested_operations_block_readiness():
 
     assert result.can_confirm is False
     assert "не указаны заказанные операции" in result.blockers[0]
+
+
+
+def make_order(status: OrderStatus) -> Order:
+    return Order(
+        id=uuid4(),
+        number=OrderNumber("ORD-READY"),
+        customer_id=uuid4(),
+        received_at=datetime.now(UTC),
+        status=status,
+    )
+
+
+def test_confirm_readiness_moves_in_work_order_to_completed():
+    order = make_order(OrderStatus.IN_WORK)
+
+    order.confirm_readiness()
+
+    assert order.status == OrderStatus.COMPLETED
+
+
+def test_confirm_readiness_rejects_order_outside_in_work():
+    order = make_order(OrderStatus.WAITING)
+
+    try:
+        order.confirm_readiness()
+    except OrderException:
+        pass
+    else:
+        raise AssertionError("Expected readiness confirmation to be rejected")
+
+
+def test_new_operation_reopens_completed_order():
+    order = make_order(OrderStatus.COMPLETED)
+
+    order.reopen_for_new_work()
+
+    assert order.status == OrderStatus.IN_WORK
+
+
+def test_new_operation_is_rejected_after_issue():
+    order = make_order(OrderStatus.ISSUED)
+
+    try:
+        order.reopen_for_new_work()
+    except OrderException:
+        pass
+    else:
+        raise AssertionError("Expected new work to be rejected")
