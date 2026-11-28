@@ -4,13 +4,13 @@ from fastapi.responses import JSONResponse
 
 from app.api.dependencies.auth import require_password_change_completed
 from app.api.routers import instrument_type, organization, site
-from app.api.routers.instrument_label import router as instrument_label_router
 from app.api.routers.audit import router as audit_router
 from app.api.routers.auth import router as auth_router
 from app.api.routers.control_panel import router as control_panel_router
 from app.api.routers.customer import router as customer_router
 from app.api.routers.device import router as device_router
 from app.api.routers.diagnostic import router as diagnostic_router
+from app.api.routers.instrument_label import router as instrument_label_router
 from app.api.routers.material import router as material_router
 from app.api.routers.order import router as order_router
 from app.api.routers.price_list import router as price_list_router
