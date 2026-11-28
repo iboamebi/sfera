@@ -8,6 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.dependencies.auth import get_current_user
 from app.api.security.csrf import require_csrf
+from app.application.order.exceptions import (
+    OrderCannotAcceptNewWorkApplicationError,
+    OrderNotFoundApplicationError,
+)
 from app.application.diagnostic.commands.complete_diagnostic import (
     CompleteDiagnosticCommand,
 )
@@ -72,12 +76,17 @@ def create_diagnostic(
         get_diagnostic_service,
     ),
 ):
-    return service.create(
-        CreateDiagnosticCommand(
-            order_item_id=data.order_item_id,
-        ),
-        user,
-    )
+    try:
+        return service.create(
+            CreateDiagnosticCommand(
+                order_item_id=data.order_item_id,
+            ),
+            user,
+        )
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order item not found") from None
+    except OrderCannotAcceptNewWorkApplicationError:
+        raise HTTPException(status_code=409, detail="Cannot add work to an issued or closed order") from None
 
 
 @router.post(
