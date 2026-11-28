@@ -3,16 +3,24 @@
 from uuid import uuid4
 
 from app.application.authorization.authorization import require_role
-from app.application.context.operation_context import OperationContext
 from app.application.instrument_label.commands.bind_instrument_label import (
     BindInstrumentLabelCommand,
 )
 from app.application.instrument_label.commands.issue_instrument_label import (
     IssueInstrumentLabelCommand,
 )
+from app.application.instrument_label.commands.replace_instrument_label import (
+    ReplaceInstrumentLabelCommand,
+)
+from app.application.instrument_label.commands.void_instrument_label import (
+    VoidInstrumentLabelCommand,
+)
 from app.application.instrument_label.exceptions import (
+    InstrumentLabelCannotBeReplacedApplicationError,
+    InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
+    InstrumentLabelReasonRequiredApplicationError,
     InstrumentLabelValueAlreadyExistsApplicationError,
     InstrumentNotFoundForLabelApplicationError,
 )
@@ -126,6 +134,112 @@ class InstrumentLabelApplicationService:
 
         return label
 
+    def replace(
+        self,
+        command: ReplaceInstrumentLabelCommand,
+        user: User,
+    ) -> InstrumentLabel:
+        """Replace a bound label with an available label for the same instrument."""
+        require_role(user, UserRole.OPERATOR, UserRole.ADMIN)
+        reason = command.reason.strip()
+        if not reason:
+            raise InstrumentLabelReasonRequiredApplicationError
+        if command.old_label_id == command.new_label_id:
+            raise InstrumentLabelCannotBeReplacedApplicationError
+
+        with self._uow:
+            old_label = self._repository.get(command.old_label_id)
+            new_label = self._repository.get(command.new_label_id)
+            if old_label is None or new_label is None:
+                raise InstrumentLabelNotFoundApplicationError
+
+            if (
+                old_label.status is not LabelStatus.BOUND
+                or old_label.instrument_id is None
+            ):
+                raise InstrumentLabelCannotBeReplacedApplicationError
+            if (
+                new_label.status is not LabelStatus.AVAILABLE
+                or new_label.instrument_id is not None
+            ):
+                raise InstrumentLabelNotAvailableApplicationError
+
+            instrument_id = old_label.instrument_id
+            old_label.mark_replaced()
+            new_label.bind(instrument_id)
+            self._repository.save(old_label)
+            self._repository.save(new_label)
+
+            operation = AuditOperation(initiated_by=user.id)
+            self._audit_operation_repository.save(operation)
+            self._audit_repository.save(
+                AuditRecord(
+                    operation_id=operation.operation_id,
+                    actor_id=user.id,
+                    action="label.replaced",
+                    entity_type="instrument_label",
+                    entity_id=old_label.id,
+                    changes={
+                        "status": {"old": "BOUND", "new": "REPLACED"},
+                        "replacement_label_id": str(new_label.id),
+                        "instrument_id": str(instrument_id),
+                    },
+                    reason=reason,
+                )
+            )
+            self._audit_repository.save(
+                AuditRecord(
+                    operation_id=operation.operation_id,
+                    actor_id=user.id,
+                    action="label.bound",
+                    entity_type="instrument_label",
+                    entity_id=new_label.id,
+                    changes={
+                        "status": {"old": "AVAILABLE", "new": "BOUND"},
+                        "instrument_id": str(instrument_id),
+                        "replaced_label_id": str(old_label.id),
+                    },
+                    reason=reason,
+                )
+            )
+
+        return new_label
+
+    def void(
+        self,
+        command: VoidInstrumentLabelCommand,
+        user: User,
+    ) -> InstrumentLabel:
+        """Permanently exclude a damaged or misprinted available label."""
+        require_role(user, UserRole.OPERATOR, UserRole.ADMIN)
+        reason = command.reason.strip()
+        if not reason:
+            raise InstrumentLabelReasonRequiredApplicationError
+
+        with self._uow:
+            label = self._repository.get(command.label_id)
+            if label is None:
+                raise InstrumentLabelNotFoundApplicationError
+            if (
+                label.status is not LabelStatus.AVAILABLE
+                or label.instrument_id is not None
+            ):
+                raise InstrumentLabelCannotBeVoidedApplicationError
+
+            label.void()
+            self._repository.save(label)
+            self._audit(
+                user=user,
+                action="label.voided",
+                label=label,
+                changes={
+                    "status": {"old": "AVAILABLE", "new": "VOIDED"},
+                },
+                reason=reason,
+            )
+
+        return label
+
     def _audit(
         self,
         *,
@@ -133,21 +247,18 @@ class InstrumentLabelApplicationService:
         action: str,
         label: InstrumentLabel,
         changes: dict[str, object],
+        reason: str | None = None,
     ) -> None:
-        operation_context = OperationContext(operation_id=uuid4(), actor_id=user.id)
-        self._audit_operation_repository.save(
-            AuditOperation(
-                operation_id=operation_context.operation_id,
-                initiated_by=user.id,
-            )
-        )
+        operation = AuditOperation(initiated_by=user.id)
+        self._audit_operation_repository.save(operation)
         self._audit_repository.save(
             AuditRecord(
-                operation_id=operation_context.operation_id,
+                operation_id=operation.operation_id,
                 actor_id=user.id,
                 action=action,
                 entity_type="instrument_label",
                 entity_id=label.id,
                 changes=changes,
+                reason=reason,
             )
         )

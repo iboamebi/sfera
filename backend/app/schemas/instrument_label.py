@@ -23,6 +23,19 @@ class InstrumentLabelBind(BaseModel):
     instrument_id: UUID
 
 
+class InstrumentLabelReplace(BaseModel):
+    """Request to replace a bound label with another issued label."""
+
+    new_label_id: UUID
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+class InstrumentLabelVoid(BaseModel):
+    """Request to permanently void an unusable available label."""
+
+    reason: str = Field(min_length=1, max_length=1000)
+
+
 class InstrumentLabelRead(BaseModel):
     """Instrument label response."""
 

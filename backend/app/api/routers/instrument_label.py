@@ -12,9 +12,18 @@ from app.application.instrument_label.commands.bind_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label import (
     IssueInstrumentLabelCommand,
 )
+from app.application.instrument_label.commands.replace_instrument_label import (
+    ReplaceInstrumentLabelCommand,
+)
+from app.application.instrument_label.commands.void_instrument_label import (
+    VoidInstrumentLabelCommand,
+)
 from app.application.instrument_label.exceptions import (
+    InstrumentLabelCannotBeReplacedApplicationError,
+    InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
+    InstrumentLabelReasonRequiredApplicationError,
     InstrumentLabelValueAlreadyExistsApplicationError,
     InstrumentNotFoundForLabelApplicationError,
 )
@@ -27,6 +36,8 @@ from app.schemas.instrument_label import (
     InstrumentLabelBind,
     InstrumentLabelIssue,
     InstrumentLabelRead,
+    InstrumentLabelReplace,
+    InstrumentLabelVoid,
 )
 
 router = APIRouter(prefix="/instrument-labels", tags=["Instrument Labels"])
@@ -114,4 +125,83 @@ def bind_label(
         raise HTTPException(
             status_code=409,
             detail="Instrument label is not available",
+        ) from None
+
+
+@router.post(
+    "/{label_id}/replace",
+    response_model=InstrumentLabelRead,
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def replace_label(
+    label_id: UUID,
+    data: InstrumentLabelReplace,
+    user: User = Depends(get_current_user),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
+):
+    try:
+        return service.replace(
+            ReplaceInstrumentLabelCommand(
+                old_label_id=label_id,
+                new_label_id=data.new_label_id,
+                reason=data.reason,
+            ),
+            user,
+        )
+    except InstrumentLabelNotFoundApplicationError:
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument label not found",
+        ) from None
+    except InstrumentLabelCannotBeReplacedApplicationError:
+        raise HTTPException(
+            status_code=409,
+            detail="Instrument label cannot be replaced",
+        ) from None
+    except InstrumentLabelNotAvailableApplicationError:
+        raise HTTPException(
+            status_code=409,
+            detail="Replacement label is not available",
+        ) from None
+    except InstrumentLabelReasonRequiredApplicationError:
+        raise HTTPException(
+            status_code=422,
+            detail="Replacement reason is required",
+        ) from None
+
+
+@router.post(
+    "/{label_id}/void",
+    response_model=InstrumentLabelRead,
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def void_label(
+    label_id: UUID,
+    data: InstrumentLabelVoid,
+    user: User = Depends(get_current_user),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
+):
+    try:
+        return service.void(
+            VoidInstrumentLabelCommand(label_id=label_id, reason=data.reason),
+            user,
+        )
+    except InstrumentLabelNotFoundApplicationError:
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument label not found",
+        ) from None
+    except InstrumentLabelCannotBeVoidedApplicationError:
+        raise HTTPException(
+            status_code=409,
+            detail="Only an available label can be voided",
+        ) from None
+    except InstrumentLabelReasonRequiredApplicationError:
+        raise HTTPException(
+            status_code=422,
+            detail="Void reason is required",
         ) from None
