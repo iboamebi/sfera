@@ -49,7 +49,18 @@ def evaluate_order_readiness(
                 blockers.append(f"Позиция {item_id}: нет выполнения операции {operation.value}")
                 continue
 
-            open_records = [record for record in records if not record.completed]
+            open_records = [
+                record
+                for record in records
+                if record.status in {
+                    "CREATED",
+                    "IN_PROGRESS",
+                    "NEW",
+                    "IN_WORK",
+                    "WAITING",
+                    "INCOMPLETE",
+                }
+            ]
             if open_records:
                 blockers.append(f"Позиция {item_id}: операция {operation.value} не завершена")
                 continue
