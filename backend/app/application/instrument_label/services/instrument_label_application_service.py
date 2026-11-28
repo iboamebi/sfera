@@ -86,6 +86,13 @@ class InstrumentLabelApplicationService:
 
         return label
 
+    def get_by_value(self, value: str) -> InstrumentLabel:
+        """Find a label by its immutable printed value."""
+        label = self._repository.get_by_value(value.strip())
+        if label is None:
+            raise InstrumentLabelNotFoundApplicationError
+        return label
+
     def bind(
         self,
         command: BindInstrumentLabelCommand,
