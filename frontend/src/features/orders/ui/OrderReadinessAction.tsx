@@ -71,7 +71,7 @@ export function OrderReadinessAction({
   }
 
   return (
-    <Stack spacing={1} alignItems="flex-start">
+    <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
       <Alert severity="success">
         Все заказанные операции выполнены. Требуется подтверждение сотрудника.
       </Alert>
