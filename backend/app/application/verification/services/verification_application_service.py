@@ -37,6 +37,7 @@ from app.application.verification.exceptions import (
     VerificationNotFoundApplicationError,
     VerificationOrderItemNotFoundApplicationError,
 )
+from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.repositories.order_repository import OrderRepository
 from app.application.order.exceptions import (
     OrderCannotAcceptNewWorkApplicationError,
@@ -117,12 +118,8 @@ class VerificationApplicationService:
             old_order_status = order.status.value
             try:
                 order.reopen_for_new_work()
-            except Exception as error:
-                from app.domains.order.exceptions.order_exception import OrderException
-
-                if isinstance(error, OrderException):
-                    raise OrderCannotAcceptNewWorkApplicationError from None
-                raise
+            except OrderException:
+                raise OrderCannotAcceptNewWorkApplicationError from None
 
             if self._repository.has_active_for_order_item(command.order_item_id):
                 raise VerificationAlreadyActiveApplicationError
