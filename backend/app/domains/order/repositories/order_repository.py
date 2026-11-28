@@ -19,6 +19,15 @@ class OrderRepository(ABC):
         """Get order by identifier."""
         raise NotImplementedError
 
+    def get_for_update(self, order_id: UUID) -> Order | None:
+        """Get an order under a write lock when supported by the repository."""
+        return self.get(order_id)
+
+    def get_by_order_item_id_for_update(self, order_item_id: UUID) -> Order | None:
+        """Get the containing order under a write lock when supported."""
+        order = self.get_by_order_item_id(order_item_id)
+        return self.get_for_update(order.id) if order is not None else None
+
     @abstractmethod
     def get_by_order_item_id(
         self,
