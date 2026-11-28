@@ -221,7 +221,10 @@ class VerificationApplicationService:
             except InvalidVerificationResultStateDomainError:
                 raise VerificationCannotBeStartedApplicationError from None
             if order is not None:
-                order.start_work()
+                try:
+                    order.start_work()
+                except OrderException:
+                    raise VerificationCannotBeStartedApplicationError from None
                 self._order_repository.save(order)
 
             self._repository.save(verification)
