@@ -46,6 +46,9 @@ from app.application.order.queries.order_read_service import (
 from app.application.order.services.order_application_service import (
     OrderApplicationService,
 )
+from app.application.order.services.order_readiness_application_service import (
+    OrderReadinessApplicationService,
+)
 from app.application.organization.services.organization_application_service import (
     OrganizationApplicationService,
 )
@@ -93,6 +96,7 @@ from app.core.dependencies.repositories import (
     get_material_repository,
     get_order_read_repository,
     get_order_repository,
+    get_order_readiness_repository,
     get_organization_repository,
     get_price_list_repository,
     get_repair_repository,
@@ -128,6 +132,9 @@ from app.domains.order.repositories.order_read_repository import (
     OrderReadRepository,
 )
 from app.domains.order.repositories.order_repository import OrderRepository
+from app.domains.order.repositories.order_readiness_repository import (
+    OrderReadinessRepository,
+)
 from app.domains.organization.repositories.organization_repository import (
     OrganizationRepository,
 )
@@ -285,6 +292,27 @@ def get_order_read_service(
 ) -> OrderReadService:
     """Provide Order read service."""
     return OrderReadService(repository)
+
+
+def get_order_readiness_service(
+    order_repository: OrderRepository = Depends(get_order_repository),
+    readiness_repository: OrderReadinessRepository = Depends(
+        get_order_readiness_repository,
+    ),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+    audit_operation_repository: AuditOperationRepository = Depends(
+        get_audit_operation_repository,
+    ),
+    audit_repository: AuditRepository = Depends(get_audit_repository),
+) -> OrderReadinessApplicationService:
+    """Provide order readiness evaluation and confirmation service."""
+    return OrderReadinessApplicationService(
+        order_repository,
+        readiness_repository,
+        uow,
+        audit_operation_repository,
+        audit_repository,
+    )
 
 
 def get_verification_read_service(
