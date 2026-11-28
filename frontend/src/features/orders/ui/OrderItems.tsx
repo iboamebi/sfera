@@ -224,17 +224,34 @@ export function OrderItems({
     setLabelScanError(null);
     lookupLabelMutation.mutate(value, {
       onSuccess: (label) => {
-        if (label.status !== "AVAILABLE" || label.instrumentId !== null) {
-          setLabelScanError(
-            label.status === "BOUND"
-              ? "Эта метка уже привязана к карточке СИ."
-              : `Метка недоступна для привязки: ${label.status}.`,
-          );
+        if (label.status === "AVAILABLE" && label.instrumentId === null) {
+          setScannedLabel(label);
+          setContinueWithoutLabel(false);
           return;
         }
 
-        setScannedLabel(label);
-        setContinueWithoutLabel(false);
+        if (label.status === "BOUND" && label.instrumentId) {
+          const instrumentAlreadyInOrder = items.some(
+            (item) =>
+              item.id !== assigningItemId &&
+              item.instrumentId === label.instrumentId,
+          );
+          if (instrumentAlreadyInOrder) {
+            setLabelScanError(
+              "Это СИ уже назначено другой позиции данного заказа.",
+            );
+            return;
+          }
+
+          setScannedLabel(label);
+          setSelectedInstrumentId(label.instrumentId);
+          setContinueWithoutLabel(false);
+          return;
+        }
+
+        setLabelScanError(
+          `Метка недоступна для использования: ${label.status}.`,
+        );
       },
     });
   };
@@ -675,7 +692,7 @@ export function OrderItems({
                                     >
                                       {scannedLabel.status === "AVAILABLE"
                                         ? `Метка ${scannedLabel.value} выпущена и свободна. После выбора или создания карточки она будет привязана к этому СИ.`
-                                        : `Метка ${scannedLabel.value} уже привязана к СИ ${scannedLabel.instrumentId}. Завершите назначение этой карточки позиции заказа.`}
+                                        : `Метка ${scannedLabel.value} уже связана с карточкой СИ ${scannedLabel.instrumentId}. Эта карточка будет назначена позиции заказа.`}
                                     </Alert>
                                   )}
                                   {lookupLabelMutation.isError && (
