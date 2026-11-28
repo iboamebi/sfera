@@ -10,6 +10,7 @@ interface OrderReadinessActionProps {
   readiness: OrderReadiness | undefined;
   isLoading: boolean;
   isError: boolean;
+  canConfirm: boolean;
 }
 
 export function OrderReadinessAction({
@@ -17,6 +18,7 @@ export function OrderReadinessAction({
   readiness,
   isLoading,
   isError,
+  canConfirm,
 }: OrderReadinessActionProps) {
   const queryClient = useQueryClient();
   const mutation = useConfirmOrderReadiness({
@@ -55,6 +57,15 @@ export function OrderReadinessAction({
             ))}
           </List>
         </Stack>
+      </Alert>
+    );
+  }
+
+  if (!canConfirm) {
+    return (
+      <Alert severity="info">
+        Все заказанные операции выполнены. Ожидается подтверждение готовности
+        уполномоченным сотрудником.
       </Alert>
     );
   }
