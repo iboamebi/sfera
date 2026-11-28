@@ -2626,7 +2626,7 @@ v2.2 — принятая целевая продуктовая концепци
 
 ## Document module audit — 2026-11-28
 
-- GitHub audit at `develop` commit `11901710286d7340c64b1d9436f69a0649f7ba31` confirmed only basic ORM persistence: `Document` (optional order/template links, name, file_path, comment) and `DocumentTemplate` (name, string document_type/version, template_path, description). Both are in model_registry and initial migration.
+- GitHub audit at `develop` commit `b936592ae4775e9554d6b2db16688f6aa88fe5e3` confirmed only basic ORM persistence: `Document` (optional order/template links, name, file_path, comment) and `DocumentTemplate` (name, string document_type/version, template_path, description). Both are in model_registry and initial migration.
 - No Document domain/Application/repository/API/frontend workflow, document tests or dedicated file-storage adapter were found. `file_path` alone does not establish secure file storage.
 - Current Document has no direct OrderItem/Instrument/Verification links. Current Verification stores result/decision facts but no certificate file or number. An order-level document link cannot identify the exact Verification for a paper certificate.
 - Confirmed document requirements remain: acceptance act on receiving customer instruments; UPD and related accounting documents on order issue; paper verification certificate on customer request; additional agreement stored as a document linked to the order, without a separate agreement entity/workflow for now.
