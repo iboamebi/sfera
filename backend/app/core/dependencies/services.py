@@ -312,7 +312,6 @@ def get_order_readiness_service(
         uow,
         audit_operation_repository,
         audit_repository,
-        order_repository,
     )
 
 
