@@ -14,8 +14,8 @@ from app.application.instrument_label.exceptions import (
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelReasonRequiredApplicationError,
 )
-from app.application.instrument_label.services.instrument_label_application_service import (
-    InstrumentLabelApplicationService,
+from app.application.instrument_label.services import (
+    instrument_label_application_service as label_service,
 )
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
@@ -136,7 +136,7 @@ def make_service(
     uow = FakeUnitOfWork()
     operations = FakeAuditOperationRepository()
     records = FakeAuditRepository()
-    service = InstrumentLabelApplicationService(
+    service = label_service.InstrumentLabelApplicationService(
         repository,
         FakeDeviceRepository(device),
         uow,
