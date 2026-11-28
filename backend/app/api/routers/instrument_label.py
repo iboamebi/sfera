@@ -58,6 +58,20 @@ def issue_label(
         ) from None
 
 
+@router.get(
+    "/by-value/{value}",
+    response_model=InstrumentLabelRead,
+)
+def get_label_by_value(
+    value: str,
+    service: InstrumentLabelApplicationService = Depends(get_instrument_label_service),
+):
+    try:
+        return service.get_by_value(value)
+    except InstrumentLabelNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Instrument label not found") from None
+
+
 @router.post(
     "/{label_id}/bind",
     response_model=InstrumentLabelRead,
