@@ -510,4 +510,5 @@ def get_diagnostic_service(
         uow,
         audit_operation_repository,
         audit_repository,
+        order_repository,
     )
