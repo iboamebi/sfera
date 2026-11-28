@@ -84,7 +84,9 @@ def create_diagnostic(
     except OrderNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Order item not found") from None
     except OrderCannotAcceptNewWorkApplicationError:
-        raise HTTPException(status_code=409, detail="Order status does not allow work to start") from None
+        raise HTTPException(
+            status_code=409, detail="Order status does not allow work to start"
+        ) from None
 
 
 @router.post(

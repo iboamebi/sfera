@@ -24,11 +24,7 @@ class OrderReadinessRepositorySQLAlchemy(OrderReadinessRepository):
         self._session = session
 
     def list_executions(self, order_id: UUID) -> list[OrderOperationExecution]:
-        items = (
-            self._session.query(OrderItem)
-            .filter(OrderItem.order_id == order_id)
-            .all()
-        )
+        items = self._session.query(OrderItem).filter(OrderItem.order_id == order_id).all()
         item_ids = [item.id for item in items]
         if not item_ids:
             return []

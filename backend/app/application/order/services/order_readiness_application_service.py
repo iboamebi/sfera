@@ -52,10 +52,7 @@ class OrderReadinessApplicationService:
         order = self._orders.get(order_id)
         if order is None:
             raise OrderNotFoundApplicationError
-        requested = {
-            item.id: item.requested_operations
-            for item in order.items
-        }
+        requested = {item.id: item.requested_operations for item in order.items}
         result = evaluate_order_readiness(
             order_id,
             requested,
@@ -65,7 +62,9 @@ class OrderReadinessApplicationService:
             return OrderReadiness(
                 order_id=order_id,
                 can_confirm=False,
-                blockers=(f"Подтверждение недоступно при статусе {order.status.value}",),
+                blockers=(
+                    f"Подтверждение недоступно при статусе {order.status.value}",
+                ),
             )
         return result
 
@@ -80,10 +79,7 @@ class OrderReadinessApplicationService:
                     (f"Подтверждение недоступно при статусе {order.status.value}",)
                 )
 
-            requested = {
-                item.id: item.requested_operations
-                for item in order.items
-            }
+            requested = {item.id: item.requested_operations for item in order.items}
             readiness = evaluate_order_readiness(
                 order_id,
                 requested,

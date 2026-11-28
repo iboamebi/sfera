@@ -109,7 +109,9 @@ class RepairApplicationService:
                                     "new": "repair",
                                 },
                             },
-                            reason="Создана новая операция после подтверждения готовности",
+                            reason=(
+                                "Создана новая операция после подтверждения готовности"
+                            ),
                         )
                     )
             self._repository.save(repair)

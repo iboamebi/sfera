@@ -151,7 +151,6 @@ def test_empty_requested_operations_block_readiness():
     assert "не указаны заказанные операции" in result.blockers[0]
 
 
-
 def make_order(status: OrderStatus) -> Order:
     return Order(
         id=uuid4(),
