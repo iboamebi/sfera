@@ -1,12 +1,13 @@
-"""
-Application service for verification use cases.
-"""
+"""Application service for verification use cases."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.application.authorization.authorization import require_role
+from app.application.order.exceptions import (
+    OrderCannotAcceptNewWorkApplicationError,
+)
 from app.application.verification.commands.approve_verification import (
     ApproveVerificationCommand,
 )
@@ -39,9 +40,6 @@ from app.application.verification.exceptions import (
 )
 from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.repositories.order_repository import OrderRepository
-from app.application.order.exceptions import (
-    OrderCannotAcceptNewWorkApplicationError,
-)
 from app.domains.user.entities.user import User
 from app.domains.user.value_objects.user_role import UserRole
 from app.domains.verification.entities.verification import Verification
