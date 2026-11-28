@@ -18,6 +18,9 @@ from app.domains.device.repositories.device_repository import (
 from app.domains.diagnostic.repositories.diagnostic_repository import (
     DiagnosticRepository,
 )
+from app.domains.instrument_label.repositories.instrument_label_repository import (
+    InstrumentLabelRepository,
+)
 from app.domains.instrument_type.repositories.instrument_type_repository import (
     InstrumentTypeRepository,
 )
@@ -90,6 +93,9 @@ from app.infrastructure.device.device_repository import (
 )
 from app.infrastructure.diagnostic.diagnostic_repository import (
     DiagnosticRepositorySQLAlchemy,
+)
+from app.infrastructure.instrument_label.instrument_label_repository import (
+    InstrumentLabelRepositorySQLAlchemy,
 )
 from app.infrastructure.instrument_type.instrument_type_repository import (
     InstrumentTypeRepositorySQLAlchemy,
@@ -261,6 +267,13 @@ def get_device_repository(
     """Provide Device repository."""
 
     return DeviceRepositorySQLAlchemy(session)
+
+
+def get_instrument_label_repository(
+    session: Session = Depends(get_session),
+) -> InstrumentLabelRepository:
+    """Provide InstrumentLabel repository."""
+    return InstrumentLabelRepositorySQLAlchemy(session)
 
 
 def get_instrument_type_repository(
