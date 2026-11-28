@@ -1,8 +1,16 @@
 """Instrument label mapper."""
 
-from app.domains.instrument_label.entities.instrument_label import InstrumentLabel
+from app.domains.instrument_label.entities.instrument_label import (
+    InstrumentLabel,
+    LabelStatus,
+    LabelType,
+)
 from app.infrastructure.mappers.base_mapper import BaseMapper
-from app.models.instrument_label import InstrumentLabel as InstrumentLabelModel
+from app.models.instrument_label import (
+    InstrumentLabel as InstrumentLabelModel,
+    LabelStatus as ModelLabelStatus,
+    LabelType as ModelLabelType,
+)
 
 
 class InstrumentLabelMapper(BaseMapper[InstrumentLabel, InstrumentLabelModel]):
@@ -11,9 +19,9 @@ class InstrumentLabelMapper(BaseMapper[InstrumentLabel, InstrumentLabelModel]):
     def to_domain(self, model: InstrumentLabelModel) -> InstrumentLabel:
         return InstrumentLabel(
             id=model.id,
-            label_type=model.label_type,
+            label_type=LabelType(model.label_type.value),
             value=model.value,
-            status=model.status,
+            status=LabelStatus(model.status.value),
             instrument_id=model.instrument_id,
         )
 
@@ -22,8 +30,8 @@ class InstrumentLabelMapper(BaseMapper[InstrumentLabel, InstrumentLabelModel]):
         entity: InstrumentLabel,
         model: InstrumentLabelModel,
     ) -> InstrumentLabelModel:
-        model.label_type = entity.label_type
+        model.label_type = ModelLabelType(entity.label_type.value)
         model.value = entity.value
-        model.status = entity.status
+        model.status = ModelLabelStatus(entity.status.value)
         model.instrument_id = entity.instrument_id
         return model
