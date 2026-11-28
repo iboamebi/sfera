@@ -12,7 +12,6 @@ from app.domains.order.repositories.order_readiness_repository import (
 )
 from app.domains.order.value_objects.order_item_operation import OrderItemOperation
 from app.models.diagnostic import Diagnostic
-from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.repair import Repair
 from app.models.verification import Verification
@@ -69,6 +68,7 @@ class OrderReadinessRepositorySQLAlchemy(OrderReadinessRepository):
         ):
             executions.append(
                 OrderOperationExecution(
+                    id=model.id,
                     order_item_id=model.order_item_id,
                     operation=OrderItemOperation.DIAGNOSTIC,
                     status="COMPLETED" if model.conclusion and model.conclusion.strip() else "INCOMPLETE",
