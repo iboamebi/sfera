@@ -1,8 +1,8 @@
 import uuid
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Enum as SqlEnum
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import CheckConstraint, ForeignKey, String
+from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base_model import BaseModel
