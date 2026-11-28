@@ -30,6 +30,9 @@ from app.domains.order.repositories.order_read_repository import (
 from app.domains.order.repositories.order_repository import (
     OrderRepository,
 )
+from app.domains.order.repositories.order_readiness_repository import (
+    OrderReadinessRepository,
+)
 from app.domains.organization.repositories.organization_repository import (
     OrganizationRepository,
 )
@@ -102,6 +105,9 @@ from app.infrastructure.order.order_read_repository import (
 )
 from app.infrastructure.order.order_repository import (
     OrderRepositorySQLAlchemy,
+)
+from app.infrastructure.order.order_readiness_repository import (
+    OrderReadinessRepositorySQLAlchemy,
 )
 from app.infrastructure.organization.organization_repository import (
     OrganizationRepositorySQLAlchemy,
@@ -271,6 +277,13 @@ def get_order_repository(
     """Provide Order repository."""
 
     return OrderRepositorySQLAlchemy(session)
+
+
+def get_order_readiness_repository(
+    session: Session = Depends(get_session),
+) -> OrderReadinessRepository:
+    """Provide order operation readiness repository."""
+    return OrderReadinessRepositorySQLAlchemy(session)
 
 
 def get_order_read_repository(
