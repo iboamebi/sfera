@@ -1,6 +1,4 @@
-"""
-Repair API router.
-"""
+"""Repair API router."""
 
 from uuid import UUID
 
