@@ -40,6 +40,33 @@ class OrderRepositorySQLAlchemy(OrderRepository):
 
         return self.mapper.to_domain(model)
 
+    def get_for_update(
+        self,
+        order_id: UUID,
+    ) -> DomainOrder | None:
+        """Get and lock an order row for a transaction."""
+        model = (
+            self.session.query(ORMOrder)
+            .filter(ORMOrder.id == order_id)
+            .with_for_update(of=ORMOrder)
+            .first()
+        )
+        return self.mapper.to_domain(model) if model is not None else None
+
+    def get_by_order_item_id_for_update(
+        self,
+        order_item_id: UUID,
+    ) -> DomainOrder | None:
+        """Lock the parent order row for an order item."""
+        model = (
+            self.session.query(ORMOrder)
+            .join(ORMOrderItem, ORMOrderItem.order_id == ORMOrder.id)
+            .filter(ORMOrderItem.id == order_item_id)
+            .with_for_update(of=ORMOrder)
+            .first()
+        )
+        return self.mapper.to_domain(model) if model is not None else None
+
     def get_by_order_item_id(
         self,
         order_item_id: UUID,
