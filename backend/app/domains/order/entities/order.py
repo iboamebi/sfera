@@ -148,6 +148,22 @@ class Order(AggregateRoot):
             raise OrderException("Cannot start work for order in current status")
         self.status = OrderStatus.IN_WORK
 
+    def confirm_readiness(self) -> None:
+        """Confirm that all requested work is complete and ready for issue."""
+
+        if self.status != OrderStatus.IN_WORK:
+            raise OrderException("Order is not in a state that allows readiness confirmation")
+        self.status = OrderStatus.COMPLETED
+
+    def reopen_for_new_work(self) -> None:
+        """Reopen a completed order when a new operation is registered."""
+
+        if self.status == OrderStatus.COMPLETED:
+            self.status = OrderStatus.IN_WORK
+            return
+        if self.status in {OrderStatus.ISSUED, OrderStatus.CLOSED, OrderStatus.CANCELLED}:
+            raise OrderException("Cannot add work to an issued or closed order")
+
     def register(self) -> None:
         """Register the order."""
 
