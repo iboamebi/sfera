@@ -11,6 +11,7 @@ from app.domains.order.value_objects.order_item_operation import OrderItemOperat
 class OrderOperationExecution:
     """One persisted execution of an operation requested by an order item."""
 
+    id: UUID
     order_item_id: UUID
     operation: OrderItemOperation
     status: str
