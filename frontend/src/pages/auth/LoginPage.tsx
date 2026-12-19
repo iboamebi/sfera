@@ -43,7 +43,7 @@ export function LoginPage() {
       >
         <Stack spacing={3}>
           <Stack spacing={0.75} sx={{ textAlign: "center" }}>
-            <Typography variant="h5" fontWeight={700}>
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
               ООО «Сфера»
             </Typography>
             <Typography variant="body2" color="text.secondary">
