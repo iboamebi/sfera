@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Date, String, Text
+from sqlalchemy import Date, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base_model import BaseModel
@@ -46,6 +46,7 @@ class InstrumentType(BaseModel):
     battery_replacement_allowed: Mapped[bool] = mapped_column(
         nullable=False,
         default=False,
+        server_default=false(),
     )
 
     description_type_number: Mapped[str | None] = mapped_column(
