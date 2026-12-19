@@ -635,13 +635,46 @@ export function OrderItems({
                                     />
                                   );
                                 })}
-                                {selectedComponentIds.some(
-                                  (id) => !componentCandidatesQuery.data?.some((candidate) => candidate.id === id),
-                                ) && (
-                                  <Alert severity="warning">
-                                    Часть ранее сохранённого состава сейчас недоступна в списке кандидатов. Сохраните изменения только после проверки состава.
-                                  </Alert>
-                                )}
+                                {componentCandidatesQuery.data &&
+                                  selectedComponentIds
+                                    .filter(
+                                      (id) =>
+                                        !componentCandidatesQuery.data.some(
+                                          (candidate) => candidate.id === id,
+                                        ),
+                                    )
+                                    .map((id) => (
+                                      <FormControlLabel
+                                        key={id}
+                                        control={
+                                          <Checkbox
+                                            checked
+                                            disabled={!editable || updateComponentsMutation.isPending}
+                                            onChange={() =>
+                                              setSelectedComponentIds((current) =>
+                                                current.filter((value) => value !== id),
+                                              )
+                                            }
+                                          />
+                                        }
+                                        label={
+                                          <Typography variant="body2" color="warning.main">
+                                            Сохранённый компонент {id} недоступен на текущем узле — исключить из состава
+                                          </Typography>
+                                        }
+                                      />
+                                    ))}
+                                {componentCandidatesQuery.data &&
+                                  selectedComponentIds.some(
+                                    (id) =>
+                                      !componentCandidatesQuery.data.some(
+                                        (candidate) => candidate.id === id,
+                                      ),
+                                  ) && (
+                                    <Alert severity="warning">
+                                      Недоступные компоненты необходимо исключить из состава перед сохранением.
+                                    </Alert>
+                                  )}
                                 {updateComponentsMutation.isError && (
                                   <Alert severity="error">
                                     Не удалось сохранить состав СИ: {updateComponentsMutation.error.message}
