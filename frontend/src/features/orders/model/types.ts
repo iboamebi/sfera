@@ -16,6 +16,13 @@ export interface OrderItemVerification {
   archived: boolean;
 }
 
+export interface OrderItemComponentCandidate {
+  id: string;
+  name: string | null;
+  serialNumber: string;
+  instrumentTypeId: string;
+}
+
 export interface OrderItem {
   id: string;
   instrumentId: string | null;
@@ -27,6 +34,7 @@ export interface OrderItem {
   comment: string | null;
   requestedOperations: OrderItemOperation[];
   verificationIds: string[];
+  componentInstrumentIds: string[];
   verifications: OrderItemVerification[];
 }
 
