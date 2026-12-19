@@ -51,15 +51,20 @@ export function InstrumentLabelBatchPrint({
     }
 
     setErrorMessage(null);
+    let issuedLabels: InstrumentLabelRead[];
     try {
-      const issuedLabels = await issueMutation.mutateAsync(quantity);
+      issuedLabels = await issueMutation.mutateAsync(quantity);
       setLabels(issuedLabels);
+    } catch {
+      setErrorMessage("Не удалось выпустить метки.");
+      return;
+    }
+
+    try {
       await requestPrint(issuedLabels);
     } catch {
       setErrorMessage(
-        labels.length === 0
-          ? "Не удалось выпустить метки."
-          : "Метки выпущены, но запрос на печать не зарегистрирован. Повторите печать.",
+        "Метки выпущены, но запрос на печать не зарегистрирован. Повторите печать.",
       );
     }
   };
