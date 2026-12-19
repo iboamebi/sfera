@@ -2810,3 +2810,39 @@ Still not implemented:
 - physical printer validation.
 
 The next runtime stage should inspect the existing frontend patterns and choose a printer-independent rendering approach before implementing the 30 × 40 mm print layout. Do not equate browser/PDF document generation with confirmed physical printing.
+
+
+## Instrument Label Print Request and Browser Printing Checkpoint (2026-12-19)
+
+Implemented and pushed to `develop`:
+
+Backend:
+- Added `POST /instrument-labels/print-request` with `customer_id` and 1–500 unique `label_ids`.
+- The Application service validates the customer and every label before writing audit records.
+- `AVAILABLE` labels can be printed for any active customer.
+- `BOUND` labels can be reprinted only for the customer that owns the linked Device.
+- `REPLACED` and `VOIDED` labels are rejected.
+- Each label gets a `label.print_requested` append-only audit record; all records in one request share an `operation_id`.
+- Audit changes capture the label value, customer ID/name and label state. The label itself is not changed by printing.
+- API endpoint requires authentication and CSRF; Application authorization is `OPERATOR`/`ADMIN`.
+- No database migration was required.
+
+Frontend:
+- Added a label batch issue/print component to the active Customer page.
+- The operator enters a quantity (1–500), issues a batch, and the page requests print audit before opening the browser print dialog.
+- QR is rendered as SVG using `qrcode.react` 4.2.0 (React 19 peer support, no transitive dependencies).
+- Print CSS specifies one physical page per label at 30 × 40 mm.
+- Each label shows ООО «Сфера», customer name, QR payload value in text, and print date.
+- A repeat-print action is available for the batch while it remains in the current page state; it uses the same label IDs and records another print request. There is not yet a persistent label-pool/list screen to recover a batch after leaving or refreshing the page.
+- The browser dialog outcome is not treated as proof that a physical label was printed.
+
+Validation:
+- Backend CI passed for the print-request API/service changes through commit `3e61991f6f1031daed5f00cd10180b725c2b63c2`.
+- Additional backend test added for preventing a bound label from being printed under another customer's name; CI for the latest backend commit is pending.
+- Frontend CI is not configured in the repository. Local validation still required: `npm ci`, `npm run typecheck`, `npm run build`.
+- Physical print validation is still required on the working printer/driver; printer model remains unconfirmed.
+
+Next:
+- Verify frontend typecheck/build on the working server.
+- Perform a physical test print and adjust only if the real output shows scaling, clipping or QR readability issues.
+- Consider a persistent available-label pool and reprint search as a separate UI stage.
