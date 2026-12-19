@@ -25,6 +25,7 @@ from app.application.instrument_type.services import (
     instrument_type_application_service as instrument_type_service,
 )
 from app.core.dependencies.services import get_instrument_type_service
+from app.domains.user.entities.user import User
 from app.schemas.instrument_type import (
     InstrumentTypeCreate,
     InstrumentTypeRead,
@@ -45,12 +46,13 @@ router = APIRouter(
 )
 def create_instrument_type(
     data: InstrumentTypeCreate,
+    user: User = Depends(get_current_user),
     service: instrument_type_service.InstrumentTypeApplicationService = Depends(
         get_instrument_type_service,
     ),
 ):
     command = CreateInstrumentTypeCommand(**data.model_dump())
-    return service.create(command)
+    return service.create(command, user)
 
 
 @router.get(
@@ -92,6 +94,7 @@ def get_instrument_type(
 def update_instrument_type(
     instrument_type_id: UUID,
     data: InstrumentTypeUpdate,
+    user: User = Depends(get_current_user),
     service: instrument_type_service.InstrumentTypeApplicationService = Depends(
         get_instrument_type_service,
     ),
@@ -101,7 +104,7 @@ def update_instrument_type(
         **data.model_dump(exclude_unset=True),
         provided_fields=frozenset(data.model_fields_set),
     )
-    return service.update(command)
+    return service.update(command, user)
 
 
 @router.post(
@@ -111,13 +114,14 @@ def update_instrument_type(
 )
 def archive_instrument_type(
     instrument_type_id: UUID,
+    user: User = Depends(get_current_user),
     service: instrument_type_service.InstrumentTypeApplicationService = Depends(
         get_instrument_type_service,
     ),
 ):
     command = ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type_id)
     try:
-        return service.archive(command)
+        return service.archive(command, user)
     except InstrumentTypeNotFoundApplicationError:
         raise HTTPException(
             status_code=404,
@@ -132,13 +136,14 @@ def archive_instrument_type(
 )
 def restore_instrument_type(
     instrument_type_id: UUID,
+    user: User = Depends(get_current_user),
     service: instrument_type_service.InstrumentTypeApplicationService = Depends(
         get_instrument_type_service,
     ),
 ):
     command = RestoreInstrumentTypeCommand(instrument_type_id=instrument_type_id)
     try:
-        return service.restore(command)
+        return service.restore(command, user)
     except InstrumentTypeNotFoundApplicationError:
         raise HTTPException(
             status_code=404,
