@@ -19,6 +19,11 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Create the order-item component snapshot table."""
+    op.create_unique_constraint(
+        "uq_order_items_id_order_id",
+        "order_items",
+        ["id", "order_id"],
+    )
     op.create_table(
         "order_item_components",
         sa.Column("id", sa.UUID(), nullable=False),
@@ -41,24 +46,30 @@ def upgrade() -> None:
             server_default=sa.false(),
         ),
         sa.Column("order_item_id", sa.UUID(), nullable=False),
+        sa.Column("order_id", sa.UUID(), nullable=False),
         sa.Column("instrument_id", sa.UUID(), nullable=False),
         sa.ForeignKeyConstraint(
-            ["order_item_id"],
-            ["order_items.id"],
+            ["order_item_id", "order_id"],
+            ["order_items.id", "order_items.order_id"],
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(["instrument_id"], ["instruments.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
-            "order_item_id",
+            "order_id",
             "instrument_id",
-            name="uq_order_item_components_item_instrument",
+            name="uq_order_item_components_order_instrument",
         ),
     )
     op.create_index(
         "ix_order_item_components_order_item_id",
         "order_item_components",
         ["order_item_id"],
+    )
+    op.create_index(
+        "ix_order_item_components_order_id",
+        "order_item_components",
+        ["order_id"],
     )
     op.create_index(
         "ix_order_item_components_instrument_id",
@@ -68,9 +79,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the component snapshot table."""
+    """Drop the component snapshot table and its supporting constraint."""
     op.drop_index(
         "ix_order_item_components_instrument_id",
+        table_name="order_item_components",
+    )
+    op.drop_index(
+        "ix_order_item_components_order_id",
         table_name="order_item_components",
     )
     op.drop_index(
@@ -78,3 +93,8 @@ def downgrade() -> None:
         table_name="order_item_components",
     )
     op.drop_table("order_item_components")
+    op.drop_constraint(
+        "uq_order_items_id_order_id",
+        "order_items",
+        type_="unique",
+    )

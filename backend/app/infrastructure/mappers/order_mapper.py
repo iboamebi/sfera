@@ -76,6 +76,7 @@ class OrderMapper(BaseMapper[Order, OrderModel]):
                 item_model = OrderItemModel(id=item.id)
                 model.order_items.append(item_model)
 
+            item_model.order_id = model.id
             item_model.instrument_id = item.instrument_id
             item_model.instrument_type_id = item.instrument_type_id
             item_model.quantity = item.quantity
@@ -97,9 +98,10 @@ class OrderMapper(BaseMapper[Order, OrderModel]):
                 if component.instrument_id in retained_component_ids
             ]
             for instrument_id in item.component_instrument_ids:
-                if instrument_id not in existing_components:
-                    item_model.components.append(
-                        OrderItemComponentModel(instrument_id=instrument_id)
-                    )
+                component = existing_components.get(instrument_id)
+                if component is None:
+                    component = OrderItemComponentModel(instrument_id=instrument_id)
+                    item_model.components.append(component)
+                component.order_id = model.id
 
         return model
