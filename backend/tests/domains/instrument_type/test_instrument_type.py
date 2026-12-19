@@ -28,8 +28,10 @@ def test_instrument_type_lifecycle():
     assert instrument_type.verification_interval_months == 12
     assert instrument_type.description == "Test instrument type"
     assert instrument_type.battery_replacement_allowed is False
+    assert instrument_type.is_composite is False
 
     instrument_type.change_battery_replacement_allowed(True)
+    instrument_type.change_is_composite(True)
     instrument_type.change_description_type_reference(
         number="12345",
         version="2",
@@ -37,6 +39,7 @@ def test_instrument_type_lifecycle():
         url="https://example.com/type.pdf",
     )
     assert instrument_type.battery_replacement_allowed is True
+    assert instrument_type.is_composite is True
     assert instrument_type.description_type_number == "12345"
     assert instrument_type.description_type_version == "2"
     assert instrument_type.description_type_date == date(2025, 1, 15)

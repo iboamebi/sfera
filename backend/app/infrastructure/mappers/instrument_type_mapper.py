@@ -25,6 +25,7 @@ class InstrumentTypeMapper(
             verification_interval_months=model.verification_interval_months,
             description=model.description,
             battery_replacement_allowed=model.battery_replacement_allowed,
+            is_composite=model.is_composite,
             description_type_number=model.description_type_number,
             description_type_version=model.description_type_version,
             description_type_date=model.description_type_date,
@@ -46,6 +47,7 @@ class InstrumentTypeMapper(
         model.verification_interval_months = entity.verification_interval_months
         model.description = entity.description
         model.battery_replacement_allowed = entity.battery_replacement_allowed
+        model.is_composite = entity.is_composite
         model.description_type_number = entity.description_type_number
         model.description_type_version = entity.description_type_version
         model.description_type_date = entity.description_type_date

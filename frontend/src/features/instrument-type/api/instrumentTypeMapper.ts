@@ -14,6 +14,7 @@ export function mapInstrumentType(
     verificationIntervalMonths: dto.verification_interval_months,
     description: dto.description,
     batteryReplacementAllowed: dto.battery_replacement_allowed,
+    isComposite: dto.is_composite,
     descriptionTypeNumber: dto.description_type_number,
     descriptionTypeVersion: dto.description_type_version,
     descriptionTypeDate: dto.description_type_date,

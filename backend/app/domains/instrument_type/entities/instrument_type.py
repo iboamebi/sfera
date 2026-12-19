@@ -18,6 +18,7 @@ class InstrumentType(Entity):
     verification_interval_months: int | None = None
     description: str | None = None
     battery_replacement_allowed: bool = False
+    is_composite: bool = False
     description_type_number: str | None = None
     description_type_version: str | None = None
     description_type_date: date | None = None
@@ -58,6 +59,10 @@ class InstrumentType(Entity):
     def change_battery_replacement_allowed(self, allowed: bool) -> None:
         """Set whether battery replacement may be requested for this type."""
         self.battery_replacement_allowed = allowed
+
+    def change_is_composite(self, is_composite: bool) -> None:
+        """Set whether this instrument type represents a composite instrument."""
+        self.is_composite = is_composite
 
     def change_description_type_reference(
         self,

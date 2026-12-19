@@ -12,6 +12,7 @@ export interface UpdateInstrumentTypeInput {
   verificationIntervalMonths: number | null;
   description: string | null;
   batteryReplacementAllowed: boolean;
+  isComposite: boolean;
   descriptionTypeNumber: string | null;
   descriptionTypeVersion: string | null;
   descriptionTypeDate: string | null;
@@ -33,6 +34,7 @@ export async function updateInstrumentType(
       verification_interval_months: data.verificationIntervalMonths,
       description: data.description,
       battery_replacement_allowed: data.batteryReplacementAllowed,
+      is_composite: data.isComposite,
       description_type_number: data.descriptionTypeNumber,
       description_type_version: data.descriptionTypeVersion,
       description_type_date: data.descriptionTypeDate,

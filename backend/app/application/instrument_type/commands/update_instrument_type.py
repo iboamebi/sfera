@@ -18,6 +18,7 @@ class UpdateInstrumentTypeCommand:
     verification_interval_months: int | None = None
     description: str | None = None
     battery_replacement_allowed: bool | None = None
+    is_composite: bool | None = None
     description_type_number: str | None = None
     description_type_version: str | None = None
     description_type_date: date | None = None

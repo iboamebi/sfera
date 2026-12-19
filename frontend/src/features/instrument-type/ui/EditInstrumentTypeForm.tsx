@@ -41,6 +41,7 @@ export function EditInstrumentTypeForm({
   const [batteryReplacementAllowed, setBatteryReplacementAllowed] = useState(
     instrumentType.batteryReplacementAllowed,
   );
+  const [isComposite, setIsComposite] = useState(instrumentType.isComposite);
   const [descriptionTypeNumber, setDescriptionTypeNumber] = useState(
     instrumentType.descriptionTypeNumber ?? "",
   );
@@ -70,6 +71,7 @@ export function EditInstrumentTypeForm({
         : null,
       description: optionalText(description),
       batteryReplacementAllowed,
+      isComposite,
       descriptionTypeNumber: optionalText(descriptionTypeNumber),
       descriptionTypeVersion: optionalText(descriptionTypeVersion),
       descriptionTypeDate: descriptionTypeDate || null,
@@ -104,6 +106,16 @@ export function EditInstrumentTypeForm({
           />
         }
         label="Допускается замена элемента питания"
+      />
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={isComposite}
+            onChange={(e) => setIsComposite(e.target.checked)}
+            disabled={isPending}
+          />
+        }
+        label="Составное (комплектное) СИ"
       />
 
       <Typography variant="subtitle1">Описание типа (Росстандарт)</Typography>

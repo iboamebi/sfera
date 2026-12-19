@@ -96,6 +96,7 @@ def test_instrument_type_application_lifecycle():
             verification_interval_months=12,
             description="Initial description",
             battery_replacement_allowed=True,
+            is_composite=True,
             description_type_number="12345",
             description_type_version="2",
             description_type_date=date(2025, 1, 15),
@@ -107,6 +108,7 @@ def test_instrument_type_application_lifecycle():
     assert instrument_type.id in repository.instrument_types
     assert instrument_type.name == "Pressure gauge"
     assert instrument_type.battery_replacement_allowed is True
+    assert instrument_type.is_composite is True
     assert instrument_type.description_type_number == "12345"
     assert instrument_type.description_type_version == "2"
     assert instrument_type.description_type_date == date(2025, 1, 15)
@@ -127,6 +129,7 @@ def test_instrument_type_application_lifecycle():
             verification_interval_months=24,
             description="Updated description",
             battery_replacement_allowed=False,
+            is_composite=False,
             description_type_number="54321",
             description_type_version="3",
             description_type_date=date(2026, 2, 20),
@@ -142,6 +145,7 @@ def test_instrument_type_application_lifecycle():
     assert updated.verification_interval_months == 24
     assert updated.description == "Updated description"
     assert updated.battery_replacement_allowed is False
+    assert updated.is_composite is False
     assert updated.description_type_number == "54321"
     assert updated.description_type_version == "3"
     assert updated.description_type_date == date(2026, 2, 20)
@@ -152,11 +156,13 @@ def test_instrument_type_application_lifecycle():
         UpdateInstrumentTypeCommand(
             instrument_type_id=instrument_type.id,
             description_type_url=None,
-            provided_fields=frozenset({"description_type_url"}),
+            is_composite=True,
+            provided_fields=frozenset({"description_type_url", "is_composite"}),
         ),
         admin,
     )
     assert cleared.description_type_url is None
+    assert cleared.is_composite is True
     assert cleared.description_type_number == "54321"
     assert uow.commit_count == 3
 

@@ -55,6 +55,7 @@ class InstrumentTypeApplicationService:
             verification_interval_months=command.verification_interval_months,
             description=command.description,
             battery_replacement_allowed=command.battery_replacement_allowed,
+            is_composite=command.is_composite,
             description_type_number=command.description_type_number,
             description_type_version=command.description_type_version,
             description_type_date=command.description_type_date,
@@ -107,6 +108,8 @@ class InstrumentTypeApplicationService:
                 instrument_type.change_battery_replacement_allowed(
                     command.battery_replacement_allowed,
                 )
+            if command.is_composite is not None:
+                instrument_type.change_is_composite(command.is_composite)
 
             if any(
                 value is not None
@@ -148,6 +151,10 @@ class InstrumentTypeApplicationService:
                     instrument_type.change_battery_replacement_allowed(
                         command.battery_replacement_allowed,
                     )
+
+            if "is_composite" in command.provided_fields:
+                if command.is_composite is not None:
+                    instrument_type.change_is_composite(command.is_composite)
 
             reference_fields = {
                 "description_type_number",

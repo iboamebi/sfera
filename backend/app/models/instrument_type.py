@@ -49,6 +49,12 @@ class InstrumentType(BaseModel):
         server_default=false(),
     )
 
+    is_composite: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
+
     description_type_number: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,

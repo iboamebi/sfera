@@ -8,6 +8,7 @@ export interface InstrumentTypeRead {
   verificationIntervalMonths: number | null;
   description: string | null;
   batteryReplacementAllowed: boolean;
+  isComposite: boolean;
   descriptionTypeNumber: string | null;
   descriptionTypeVersion: string | null;
   descriptionTypeDate: string | null;
