@@ -265,6 +265,9 @@ def get_order_service(
     ),
     audit_repository: AuditRepository = Depends(get_audit_repository),
     event_dispatcher: EventDispatcher = Depends(get_event_dispatcher),
+    instrument_type_repository: InstrumentTypeRepository = Depends(
+        get_instrument_type_repository,
+    ),
 ) -> OrderApplicationService:
     """Provide Order application service."""
     return OrderApplicationService(
@@ -275,6 +278,7 @@ def get_order_service(
         audit_operation_repository,
         audit_repository,
         event_dispatcher,
+        instrument_type_repository,
     )
 
 

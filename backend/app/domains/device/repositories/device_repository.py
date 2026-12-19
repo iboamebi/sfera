@@ -13,6 +13,14 @@ class DeviceRepository(ABC):
     def list(self) -> list[Device]:
         pass
 
+    def list_by_site(self, site_id: UUID, customer_id: UUID) -> list[Device]:
+        """List instruments assigned to a specific customer site."""
+        return [
+            device
+            for device in self.list()
+            if device.site_id == site_id and device.customer_id == customer_id
+        ]
+
     @abstractmethod
     def exists_by_customer_type_and_serial_number(
         self,

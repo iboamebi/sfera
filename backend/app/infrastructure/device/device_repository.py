@@ -48,6 +48,18 @@ class DeviceRepositorySQLAlchemy(DeviceRepository):
         instruments = self.db.query(Instrument).all()
         return [self._mapper.to_domain(instrument) for instrument in instruments]
 
+    def list_by_site(self, site_id: UUID, customer_id: UUID) -> list[Device]:
+        """List instruments assigned to a customer site."""
+        instruments = (
+            self.db.query(Instrument)
+            .filter(
+                Instrument.site_id == site_id,
+                Instrument.customer_id == customer_id,
+            )
+            .all()
+        )
+        return [self._mapper.to_domain(instrument) for instrument in instruments]
+
     def exists_by_customer_type_and_serial_number(
         self,
         customer_id: UUID,

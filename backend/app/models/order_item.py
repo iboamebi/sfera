@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import JSON, ForeignKey, String, Text
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base_model import BaseModel
@@ -10,6 +10,9 @@ class OrderItem(BaseModel):
     """Persist one order position and its requested operations."""
 
     __tablename__ = "order_items"
+    __table_args__ = (
+        UniqueConstraint("id", "order_id", name="uq_order_items_id_order_id"),
+    )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("orders.id"),
