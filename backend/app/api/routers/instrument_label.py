@@ -15,6 +15,9 @@ from app.application.instrument_label.commands.issue_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label_batch import (
     IssueInstrumentLabelBatchCommand,
 )
+from app.application.instrument_label.commands.request_instrument_label_print import (
+    RequestInstrumentLabelPrintCommand,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -119,7 +122,13 @@ def request_label_print(
     ),
 ):
     try:
-        return service.request_print(data.label_ids, data.customer_id, user)
+        return service.request_print(
+            RequestInstrumentLabelPrintCommand(
+                customer_id=data.customer_id,
+                label_ids=data.label_ids,
+            ),
+            user,
+        )
     except InstrumentLabelCustomerNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Customer not found") from None
     except InstrumentLabelNotFoundApplicationError:

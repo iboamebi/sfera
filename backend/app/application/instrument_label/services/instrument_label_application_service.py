@@ -13,6 +13,9 @@ from app.application.instrument_label.commands.issue_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label_batch import (
     IssueInstrumentLabelBatchCommand,
 )
+from app.application.instrument_label.commands.request_instrument_label_print import (
+    RequestInstrumentLabelPrintCommand,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -171,22 +174,24 @@ class InstrumentLabelApplicationService:
 
     def request_print(
         self,
-        label_ids: list[UUID],
-        customer_id: UUID,
+        command: RequestInstrumentLabelPrintCommand,
         user: User,
     ) -> list[InstrumentLabel]:
         """Record a print or reprint request for existing labels."""
         require_role(user, UserRole.OPERATOR, UserRole.ADMIN)
-        if not 1 <= len(label_ids) <= 500 or len(set(label_ids)) != len(label_ids):
+        if (
+            not 1 <= len(command.label_ids) <= 500
+            or len(set(command.label_ids)) != len(command.label_ids)
+        ):
             raise ValueError("Print request must contain 1 to 500 unique labels")
 
         with self._uow:
-            customer = self._customer_repository.get(customer_id)
+            customer = self._customer_repository.get(command.customer_id)
             if customer is None:
                 raise InstrumentLabelCustomerNotFoundApplicationError
 
             labels: list[InstrumentLabel] = []
-            for label_id in label_ids:
+            for label_id in command.label_ids:
                 label = self._repository.get(label_id)
                 if label is None:
                     raise InstrumentLabelNotFoundApplicationError
