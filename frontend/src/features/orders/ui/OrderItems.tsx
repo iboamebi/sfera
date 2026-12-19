@@ -29,6 +29,8 @@ import { useCreateDevice } from "../../devices/model/useCreateDevice";
 import { CreateDeviceForm } from "../../devices/ui/CreateDeviceForm";
 import { useDeleteOrderItem } from "../add-order-item/model/useDeleteOrderItem";
 import { useUpdateOrderItem } from "../add-order-item/model/useUpdateOrderItem";
+import { useOrderItemComponentCandidates } from "../composite-components/model/useOrderItemComponentCandidates";
+import { useUpdateOrderItemComponents } from "../composite-components/model/useUpdateOrderItemComponents";
 import { DeviceSelector } from "../add-order-item/ui/DeviceSelector";
 import type {
   OrderItem,
@@ -154,6 +156,13 @@ export function OrderItems({
   const [verificationDate, setVerificationDate] = useState(getTodayDate);
   const [verificationType, setVerificationType] = useState<VerificationType>("PRIMARY");
   const [methodology, setMethodology] = useState("");
+  const [componentItemId, setComponentItemId] = useState<string | null>(null);
+  const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
+  const componentCandidatesQuery = useOrderItemComponentCandidates(
+    orderId,
+    componentItemId ?? "",
+  );
+  const updateComponentsMutation = useUpdateOrderItemComponents(orderId);
 
   const verificationNumbers = new Map(
     items
@@ -329,6 +338,8 @@ export function OrderItems({
     setAssigningItemId(null);
     setCreatingDeviceItemId(null);
     setCreatingVerificationItemId(null);
+    setComponentItemId(null);
+    setSelectedComponentIds([]);
     setSelectedInstrumentId("");
     resetLabelScan();
   };
@@ -385,7 +396,8 @@ export function OrderItems({
                   editingItemId === item.id ||
                   assigningItemId === item.id ||
                   creatingDeviceItemId === item.id ||
-                  creatingVerificationItemId === item.id;
+                  creatingVerificationItemId === item.id ||
+                  componentItemId === item.id;
 
                 return (
                   <Fragment key={item.id}>
@@ -522,6 +534,24 @@ export function OrderItems({
                               Назначить СИ
                             </Button>
                           )}
+                          {instrumentTypes.some(
+                            (instrumentType) =>
+                              instrumentType.id === item.instrumentTypeId &&
+                              instrumentType.isComposite,
+                          ) && item.instrumentId && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              onClick={() => {
+                                closeExpandedRow();
+                                setComponentItemId(item.id);
+                                setSelectedComponentIds(item.componentInstrumentIds);
+                                updateComponentsMutation.reset();
+                              }}
+                            >
+                              Состав СИ{item.componentInstrumentIds.length > 0 ? ` (${item.componentInstrumentIds.length})` : ""}
+                            </Button>
+                          )}
                           {editable && (
                             <>
                               <Button
@@ -551,6 +581,105 @@ export function OrderItems({
                       <TableRow key={`${item.id}-details`}>
                         <TableCell colSpan={7} sx={{ py: 2, backgroundColor: "action.hover" }}>
                           <Stack spacing={1.5} sx={{ maxWidth: 720 }}>
+                            {componentItemId === item.id && (
+                              <>
+                                <Typography variant="subtitle2">Состав СИ</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  Выберите приборы, входящие в комплект этого СИ. Доступны только приборы того же узла.
+                                </Typography>
+                                {componentCandidatesQuery.isLoading && (
+                                  <Typography variant="body2" color="text.secondary">
+                                    Загрузка списка СИ...
+                                  </Typography>
+                                )}
+                                {componentCandidatesQuery.isError && (
+                                  <Alert severity="error">
+                                    Не удалось загрузить список СИ: {componentCandidatesQuery.error.message}
+                                  </Alert>
+                                )}
+                                {componentCandidatesQuery.data?.length === 0 && (
+                                  <Alert severity="info">
+                                    Кандидаты не найдены. Проверьте, что у основного СИ указан узел и на этом узле зарегистрированы другие СИ.
+                                  </Alert>
+                                )}
+                                {componentCandidatesQuery.data?.map((candidate) => {
+                                  const candidateType = instrumentTypes.find(
+                                    (instrumentType) => instrumentType.id === candidate.instrumentTypeId,
+                                  );
+                                  return (
+                                    <FormControlLabel
+                                      key={candidate.id}
+                                      control={
+                                        <Checkbox
+                                          checked={selectedComponentIds.includes(candidate.id)}
+                                          disabled={!editable || updateComponentsMutation.isPending}
+                                          onChange={(event) =>
+                                            setSelectedComponentIds((current) =>
+                                              event.target.checked
+                                                ? [...current, candidate.id]
+                                                : current.filter((id) => id !== candidate.id),
+                                            )
+                                          }
+                                        />
+                                      }
+                                      label={
+                                        <Stack spacing={0}>
+                                          <Typography variant="body2">
+                                            {candidate.name ?? candidateType?.name ?? "СИ"}
+                                          </Typography>
+                                          <Typography variant="caption" color="text.secondary">
+                                            {candidateType?.name ?? "Тип не указан"} · Зав. № {candidate.serialNumber}
+                                          </Typography>
+                                        </Stack>
+                                      }
+                                    />
+                                  );
+                                })}
+                                {selectedComponentIds.some(
+                                  (id) => !componentCandidatesQuery.data?.some((candidate) => candidate.id === id),
+                                ) && (
+                                  <Alert severity="warning">
+                                    Часть ранее сохранённого состава сейчас недоступна в списке кандидатов. Сохраните изменения только после проверки состава.
+                                  </Alert>
+                                )}
+                                {updateComponentsMutation.isError && (
+                                  <Alert severity="error">
+                                    Не удалось сохранить состав СИ: {updateComponentsMutation.error.message}
+                                  </Alert>
+                                )}
+                                <Stack direction="row" spacing={1}>
+                                  {editable && (
+                                    <Button
+                                      size="small"
+                                      variant="contained"
+                                      disabled={
+                                        updateComponentsMutation.isPending ||
+                                        componentCandidatesQuery.isLoading ||
+                                        selectedComponentIds.some(
+                                          (id) => !componentCandidatesQuery.data?.some((candidate) => candidate.id === id),
+                                        )
+                                      }
+                                      onClick={() =>
+                                        updateComponentsMutation.mutate(
+                                          { itemId: item.id, instrumentIds: selectedComponentIds },
+                                          { onSuccess: () => setComponentItemId(null) },
+                                        )
+                                      }
+                                    >
+                                      {updateComponentsMutation.isPending ? "Сохранение..." : "Сохранить состав"}
+                                    </Button>
+                                  )}
+                                  <Button
+                                    size="small"
+                                    disabled={updateComponentsMutation.isPending}
+                                    onClick={closeExpandedRow}
+                                  >
+                                    {editable ? "Отмена" : "Закрыть"}
+                                  </Button>
+                                </Stack>
+                              </>
+                            )}
+
                             {creatingVerificationItemId === item.id && (
                               <>
                                 <Typography variant="subtitle2">Создание поверки</Typography>
