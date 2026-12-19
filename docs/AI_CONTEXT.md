@@ -2846,3 +2846,22 @@ Next:
 - Verify frontend typecheck/build on the working server.
 - Perform a physical test print and adjust only if the real output shows scaling, clipping or QR readability issues.
 - Consider a persistent available-label pool and reprint search as a separate UI stage.
+
+
+## Instrument Type Reference Data and Battery Replacement Checkpoint (2026-12-19)
+
+The agreed contract and implementation boundary are recorded in:
+
+```text
+docs/checkpoints/2026-12-19-instrument-type-reference-and-battery-replacement.md
+```
+
+Current implementation direction:
+- InstrumentType is the owner of shared classification and normative reference data.
+- Existing InstrumentType records must be editable through the existing backend update use case and frontend UI.
+- Add a default-false `battery_replacement_allowed` capability to InstrumentType. It only controls whether the optional «Замена элемента питания» checkbox is shown for an order item; it must not create an operation automatically.
+- An explicit operator selection is persisted as `battery_replacement` in the existing `OrderItem.requested_operations` JSON array.
+- The Description of Type belongs to InstrumentType, not an individual Device/Instrument or Order.
+- Keep an official Rosstandart URL as the primary reference, with number, version/revision and document date metadata.
+- Local PDF is an optional independent copy, but its upload, protected storage, replacement and version history are deferred until a proper document/file workflow is designed. Do not add a raw `file_path` to InstrumentType or assume the current Document ORM models provide a working file subsystem.
+- Existing InstrumentType records receive `false` for the new capability; no existing order items are changed automatically.
