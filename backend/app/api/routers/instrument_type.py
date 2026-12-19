@@ -1,6 +1,4 @@
-"""
-InstrumentType API router.
-"""
+"""InstrumentType API router."""
 
 from uuid import UUID
 
@@ -51,10 +49,7 @@ def create_instrument_type(
         get_instrument_type_service,
     ),
 ):
-    command = CreateInstrumentTypeCommand(
-        **data.model_dump(),
-    )
-
+    command = CreateInstrumentTypeCommand(**data.model_dump())
     return service.create(command)
 
 
@@ -82,7 +77,6 @@ def get_instrument_type(
 ):
     try:
         return service.get(instrument_type_id)
-
     except InstrumentTypeNotFoundApplicationError:
         raise HTTPException(
             status_code=404,
@@ -104,11 +98,9 @@ def update_instrument_type(
 ):
     command = UpdateInstrumentTypeCommand(
         instrument_type_id=instrument_type_id,
-        **data.model_dump(
-            exclude_unset=True,
-        ),
+        **data.model_dump(exclude_unset=True),
+        provided_fields=frozenset(data.model_fields_set),
     )
-
     return service.update(command)
 
 
@@ -123,13 +115,9 @@ def archive_instrument_type(
         get_instrument_type_service,
     ),
 ):
-    command = ArchiveInstrumentTypeCommand(
-        instrument_type_id=instrument_type_id,
-    )
-
+    command = ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type_id)
     try:
         return service.archive(command)
-
     except InstrumentTypeNotFoundApplicationError:
         raise HTTPException(
             status_code=404,
@@ -148,13 +136,9 @@ def restore_instrument_type(
         get_instrument_type_service,
     ),
 ):
-    command = RestoreInstrumentTypeCommand(
-        instrument_type_id=instrument_type_id,
-    )
-
+    command = RestoreInstrumentTypeCommand(instrument_type_id=instrument_type_id)
     try:
         return service.restore(command)
-
     except InstrumentTypeNotFoundApplicationError:
         raise HTTPException(
             status_code=404,

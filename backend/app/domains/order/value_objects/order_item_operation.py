@@ -1,6 +1,4 @@
-"""
-Requested operations for an OrderItem.
-"""
+"""Requested operations for an OrderItem."""
 
 from enum import StrEnum
 
@@ -12,3 +10,4 @@ class OrderItemOperation(StrEnum):
     DIAGNOSTIC = "diagnostic"
     REPAIR = "repair"
     SALE = "sale"
+    BATTERY_REPLACEMENT = "battery_replacement"
