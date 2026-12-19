@@ -197,6 +197,12 @@ class InstrumentLabelApplicationService:
                     raise InstrumentLabelNotFoundApplicationError
                 if label.status not in {LabelStatus.AVAILABLE, LabelStatus.BOUND}:
                     raise InstrumentLabelCannotBePrintedApplicationError
+                if label.status is LabelStatus.BOUND:
+                    if label.instrument_id is None:
+                        raise InstrumentLabelCannotBePrintedApplicationError
+                    device = self._device_repository.get(label.instrument_id)
+                    if device is None or device.customer_id != customer.id:
+                        raise InstrumentLabelCannotBePrintedApplicationError
                 labels.append(label)
 
             operation = AuditOperation(initiated_by=user.id)

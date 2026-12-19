@@ -149,6 +149,7 @@ class FakeAuditRepository(AuditRepository):
 def make_service(
     *labels: InstrumentLabel,
     customer_id: UUID | None = None,
+    instrument_id: UUID | None = None,
 ) -> tuple[
     label_service.InstrumentLabelApplicationService,
     FakeLabelRepository,
@@ -158,7 +159,7 @@ def make_service(
 ]:
     customer_id = customer_id or uuid4()
     device = Device(
-        id=uuid4(),
+        id=instrument_id or uuid4(),
         instrument_type_id=uuid4(),
         customer_id=customer_id,
         serial_number=SerialNumber("SN-001"),
@@ -439,6 +440,7 @@ def test_request_print_records_customer_and_label_for_reprint_audit() -> None:
         available,
         bound,
         customer_id=customer_id,
+        instrument_id=instrument_id,
     )
     user = make_user()
 
