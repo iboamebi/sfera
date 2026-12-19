@@ -53,8 +53,9 @@ def test_restore_instrument_type_requires_authentication_and_csrf() -> None:
     assert require_csrf in dependencies
 
 
-def test_update_instrument_type_passes_authenticated_user_to_application_service(
-) -> None:
+def test_update_instrument_type_passes_authenticated_user_to_application_service() -> (
+    None
+):
     instrument_type_id = uuid4()
     user = User(
         id=uuid4(),
