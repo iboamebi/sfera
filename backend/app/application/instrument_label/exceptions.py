@@ -27,3 +27,7 @@ class InstrumentLabelReasonRequiredApplicationError(Exception):
 
 class InstrumentNotFoundForLabelApplicationError(Exception):
     """Instrument was not found for label binding."""
+
+
+class InstrumentLabelCodeGenerationApplicationError(Exception):
+    """A unique label code could not be generated within the retry limit."""

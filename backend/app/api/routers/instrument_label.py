@@ -12,6 +12,9 @@ from app.application.instrument_label.commands.bind_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label import (
     IssueInstrumentLabelCommand,
 )
+from app.application.instrument_label.commands.issue_instrument_label_batch import (
+    IssueInstrumentLabelBatchCommand,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -33,6 +36,7 @@ from app.application.instrument_label.services import (
 from app.core.dependencies.services import get_instrument_label_service
 from app.domains.user.entities.user import User
 from app.schemas.instrument_label import (
+    InstrumentLabelBatchIssue,
     InstrumentLabelBind,
     InstrumentLabelIssue,
     InstrumentLabelRead,
@@ -68,6 +72,32 @@ def issue_label(
         raise HTTPException(
             status_code=409,
             detail="Instrument label value already exists",
+        ) from None
+
+
+
+@router.post(
+    "/batch",
+    response_model=list[InstrumentLabelRead],
+    status_code=201,
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def issue_label_batch(
+    data: InstrumentLabelBatchIssue,
+    user: User = Depends(get_current_user),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
+):
+    try:
+        return service.issue_batch(
+            IssueInstrumentLabelBatchCommand(count=data.count),
+            user,
+        )
+    except label_service.InstrumentLabelCodeGenerationApplicationError:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not generate unique instrument label codes",
         ) from None
 
 

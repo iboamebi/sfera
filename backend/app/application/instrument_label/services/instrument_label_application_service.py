@@ -1,5 +1,6 @@
 """Application service for instrument labels."""
 
+import secrets
 from uuid import uuid4
 
 from app.application.authorization.authorization import require_role
@@ -8,6 +9,9 @@ from app.application.instrument_label.commands.bind_instrument_label import (
 )
 from app.application.instrument_label.commands.issue_instrument_label import (
     IssueInstrumentLabelCommand,
+)
+from app.application.instrument_label.commands.issue_instrument_label_batch import (
+    IssueInstrumentLabelBatchCommand,
 )
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
@@ -18,6 +22,7 @@ from app.application.instrument_label.commands.void_instrument_label import (
 from app.application.instrument_label.exceptions import (
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
+    InstrumentLabelCodeGenerationApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
     InstrumentLabelReasonRequiredApplicationError,
@@ -28,6 +33,7 @@ from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.instrument_label.entities.instrument_label import (
     InstrumentLabel,
     LabelStatus,
+    LabelType,
 )
 from app.domains.instrument_label.repositories.instrument_label_repository import (
     InstrumentLabelRepository,
@@ -40,6 +46,11 @@ from app.shared.audit.repositories.audit_operation_repository import (
 )
 from app.shared.audit.repositories.audit_repository import AuditRepository
 from app.shared.unit_of_work.unit_of_work import UnitOfWork
+
+
+LABEL_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+LABEL_CODE_LENGTH = 16
+LABEL_CODE_GENERATION_ATTEMPTS = 10
 
 
 class InstrumentLabelApplicationService:
@@ -93,6 +104,65 @@ class InstrumentLabelApplicationService:
             )
 
         return label
+
+
+    def issue_batch(
+        self,
+        command: IssueInstrumentLabelBatchCommand,
+        user: User,
+    ) -> list[InstrumentLabel]:
+        """Atomically issue a batch of unique QR labels."""
+        require_role(user, UserRole.OPERATOR, UserRole.ADMIN)
+        if not 1 <= command.count <= 500:
+            raise ValueError("Label batch size must be between 1 and 500")
+
+        labels: list[InstrumentLabel] = []
+        generated_values: set[str] = set()
+
+        with self._uow:
+            for _ in range(command.count):
+                for _attempt in range(LABEL_CODE_GENERATION_ATTEMPTS):
+                    value = "".join(
+                        secrets.choice(LABEL_CODE_ALPHABET)
+                        for _ in range(LABEL_CODE_LENGTH)
+                    )
+                    if (
+                        value not in generated_values
+                        and self._repository.get_by_value(value) is None
+                    ):
+                        break
+                else:
+                    raise InstrumentLabelCodeGenerationApplicationError
+
+                generated_values.add(value)
+                label = InstrumentLabel(
+                    id=uuid4(),
+                    label_type=LabelType.QR,
+                    value=value,
+                )
+                self._repository.save(label)
+                labels.append(label)
+
+            operation = AuditOperation(initiated_by=user.id)
+            self._audit_operation_repository.save(operation)
+            for label in labels:
+                self._audit_repository.save(
+                    AuditRecord(
+                        operation_id=operation.operation_id,
+                        actor_id=user.id,
+                        action="label.issued",
+                        entity_type="instrument_label",
+                        entity_id=label.id,
+                        changes={
+                            "status": {"old": None, "new": label.status.value},
+                            "value": label.value,
+                            "label_type": label.label_type.value,
+                            "batch_size": command.count,
+                        },
+                    )
+                )
+
+        return labels
 
     def get_by_value(self, value: str) -> InstrumentLabel:
         """Find a label by its immutable printed value."""

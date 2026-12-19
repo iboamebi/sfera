@@ -17,6 +17,12 @@ class InstrumentLabelIssue(BaseModel):
     label_type: LabelType
 
 
+class InstrumentLabelBatchIssue(BaseModel):
+    """Request to issue a batch of unique QR labels."""
+
+    count: int = Field(ge=1, le=500)
+
+
 class InstrumentLabelBind(BaseModel):
     """Request to bind an available label to an instrument card."""
 

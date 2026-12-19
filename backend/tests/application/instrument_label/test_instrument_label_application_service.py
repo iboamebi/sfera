@@ -2,6 +2,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.application.instrument_label.commands.issue_instrument_label_batch import (
+    IssueInstrumentLabelBatchCommand,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -9,6 +12,7 @@ from app.application.instrument_label.commands.void_instrument_label import (
     VoidInstrumentLabelCommand,
 )
 from app.application.instrument_label.exceptions import (
+    InstrumentLabelCodeGenerationApplicationError,
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelNotAvailableApplicationError,
@@ -345,5 +349,56 @@ def test_void_requires_reason() -> None:
 
     assert not uow.committed
     assert not uow.rolled_back
+    assert operations.operations == []
+    assert records.records == []
+
+
+def test_issue_batch_generates_unique_qr_labels_and_groups_audit_records() -> None:
+    service, repository, uow, operations, records = make_service()
+    user = make_user()
+
+    result = service.issue_batch(IssueInstrumentLabelBatchCommand(count=20), user)
+
+    assert len(result) == 20
+    assert len({label.value for label in result}) == 20
+    assert all(len(label.value) == 16 for label in result)
+    assert all(
+        set(label.value) <= set("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
+        for label in result
+    )
+    assert all(label.label_type is LabelType.QR for label in result)
+    assert all(label.status is LabelStatus.AVAILABLE for label in result)
+    assert len(repository.saved) == 20
+    assert uow.committed
+    assert not uow.rolled_back
+    assert len(operations.operations) == 1
+    assert len(records.records) == 20
+    assert {record.operation_id for record in records.records} == {
+        operations.operations[0].operation_id
+    }
+    assert all(record.action == "label.issued" for record in records.records)
+    assert all(record.actor_id == user.id for record in records.records)
+
+
+def test_issue_batch_rolls_back_when_unique_code_cannot_be_generated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.application.instrument_label.services.instrument_label_application_service as service_module
+
+    existing_value = "0" * 16
+    existing_label = InstrumentLabel(
+        id=uuid4(),
+        label_type=LabelType.QR,
+        value=existing_value,
+    )
+    service, repository, uow, operations, records = make_service(existing_label)
+    monkeypatch.setattr(service_module.secrets, "choice", lambda alphabet: "0")
+
+    with pytest.raises(InstrumentLabelCodeGenerationApplicationError):
+        service.issue_batch(IssueInstrumentLabelBatchCommand(count=1), make_user())
+
+    assert repository.saved == []
+    assert uow.rolled_back
+    assert not uow.committed
     assert operations.operations == []
     assert records.records == []
