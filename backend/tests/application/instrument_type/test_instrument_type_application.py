@@ -1,5 +1,9 @@
 from datetime import date
-from uuid import UUID
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.application.authorization.authorization import AuthorizationError
 
 from app.application.instrument_type.commands.archive_instrument_type import (
     ArchiveInstrumentTypeCommand,
@@ -21,6 +25,16 @@ from app.domains.instrument_type.repositories.instrument_type_repository import 
     InstrumentTypeRepository,
 )
 from app.shared.unit_of_work.unit_of_work import UnitOfWork
+from app.domains.user.entities.user import User
+from app.domains.user.value_objects.user_role import UserRole
+
+
+def make_admin() -> User:
+    return User(id=uuid4(), username="admin", password_hash="hash", role=UserRole.ADMIN)
+
+
+def make_operator() -> User:
+    return User(id=uuid4(), username="operator", password_hash="hash", role=UserRole.OPERATOR)
 
 
 class FakeInstrumentTypeRepository(InstrumentTypeRepository):
@@ -62,6 +76,7 @@ def test_instrument_type_application_lifecycle():
     uow = FakeUnitOfWork()
     service = InstrumentTypeApplicationService(repository, uow)
 
+    admin = make_admin()
     instrument_type = service.create(
         CreateInstrumentTypeCommand(
             name="Pressure gauge",
@@ -77,6 +92,7 @@ def test_instrument_type_application_lifecycle():
             description_type_date=date(2025, 1, 15),
             description_type_url="https://example.com/type.pdf",
         ),
+        admin,
     )
 
     assert instrument_type.id in repository.instrument_types
@@ -107,6 +123,7 @@ def test_instrument_type_application_lifecycle():
             description_type_date=date(2026, 2, 20),
             description_type_url="https://example.com/new-type.pdf",
         ),
+        admin,
     )
 
     assert updated.name == "Digital pressure gauge"
@@ -128,6 +145,7 @@ def test_instrument_type_application_lifecycle():
             description_type_url=None,
             provided_fields=frozenset({"description_type_url"}),
         ),
+        admin,
     )
     assert cleared.description_type_url is None
     assert cleared.description_type_number == "54321"
@@ -135,12 +153,53 @@ def test_instrument_type_application_lifecycle():
 
     archived = service.archive(
         ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+        admin,
     )
     assert archived.archived is True
     assert uow.commit_count == 4
 
     restored = service.restore(
         RestoreInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+        admin,
     )
     assert restored.archived is False
     assert uow.commit_count == 5
+
+
+@pytest.mark.parametrize("operation", ["create", "update", "archive", "restore"])
+def test_instrument_type_mutations_require_admin(operation: str) -> None:
+    repository = FakeInstrumentTypeRepository()
+    uow = FakeUnitOfWork()
+    service = InstrumentTypeApplicationService(repository, uow)
+    admin = make_admin()
+    instrument_type = service.create(CreateInstrumentTypeCommand(name="Gauge"), admin)
+    operator = make_operator()
+
+    with pytest.raises(AuthorizationError, match="not authorized"):
+        if operation == "create":
+            service.create(CreateInstrumentTypeCommand(name="Another gauge"), operator)
+        elif operation == "update":
+            service.update(
+                UpdateInstrumentTypeCommand(
+                    instrument_type_id=instrument_type.id,
+                    name="Unauthorized change",
+                ),
+                operator,
+            )
+        elif operation == "archive":
+            service.archive(
+                ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+                operator,
+            )
+        else:
+            service.archive(
+                ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+                admin,
+            )
+            service.restore(
+                RestoreInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+                operator,
+            )
+
+    assert instrument_type.name == "Gauge"
+    assert instrument_type.archived is (operation == "restore")
