@@ -242,6 +242,18 @@ export function AddOrderItemButton({
           />
         ))}
 
+        {selectedInstrumentType?.batteryReplacementAllowed && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={requestedOperations.includes("battery_replacement")}
+                onChange={() => handleOperationChange("battery_replacement")}
+              />
+            }
+            label="Замена элемента питания"
+          />
+        )}
+
         <Button
           disabled={
             (!deviceId && !instrumentTypeId) ||
