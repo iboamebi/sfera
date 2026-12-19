@@ -24,14 +24,14 @@ from app.application.order.services.order_application_service import (
     OrderApplicationService,
 )
 from app.domains.customer.entities.customer import Customer
-from app.domains.instrument_type.entities.instrument_type import InstrumentType
-from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.customer.repositories.customer_repository import CustomerRepository
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.device.value_objects.serial_number import SerialNumber
+from app.domains.instrument_type.entities.instrument_type import InstrumentType
 from app.domains.order.entities.order import Order
 from app.domains.order.entities.order_item import OrderItem
+from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.order.value_objects.order_status import (
     CONFLICTING_INSTRUMENT_ORDER_STATUSES,
@@ -743,8 +743,6 @@ def test_registered_order_allows_assigning_reserved_item():
     assert updated_order.items[0].instrument_id == instrument_id
     assert repository.get(order.id) is updated_order
 
-
-
 def _configure_composite_service(
     service: OrderApplicationService,
     instrument_type_id: UUID,
@@ -888,8 +886,6 @@ def test_set_composite_order_item_components_rejects_another_site() -> None:
         )
 
     assert item.component_instrument_ids == []
-
-
 
 def test_composite_component_cannot_be_used_in_another_active_order() -> None:
     customer_id = uuid4()
