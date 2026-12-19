@@ -103,6 +103,21 @@ Implemented use cases:
 
 Authorization is performed in the Application layer. State-changing API routes authenticate the user and require CSRF protection, then pass the authenticated user to the Application use case.
 
+### Instrument Type
+
+The following InstrumentType application use cases require:
+
+- `admin`.
+
+Implemented use cases:
+
+- `create`;
+- `update`;
+- `archive`;
+- `restore`.
+
+Read access to the instrument type directory remains available to authenticated application workflows. The directory management pages and edit routes are restricted to administrators in the frontend, while every state-changing Application use case independently enforces the `admin` role. API routes pass the authenticated user to the Application service and retain CSRF protection.
+
 ### Material
 
 The following Material application use cases require one of:
@@ -224,6 +239,7 @@ Implemented:
 - authorization of Order creation, item addition, update and registration;
 - authorization of Customer creation, update and deletion/archive;
 - authorization of Organization creation and update;
+- authorization of InstrumentType creation, update, archive and restore;
 - authorization of Material creation, update, archive and restore;
 - authorization of Warehouse state-changing operations covered by the current application contract;
 - authorization of Verification creation, approval, rejection and decision correction;
@@ -239,7 +255,7 @@ Not yet introduced:
 - permission tables;
 - per-endpoint permission registry;
 - frontend authorization as a security mechanism;
-- authorization rules for `Device`, `InstrumentType`, `PriceList` or `Workflow` without an explicit business requirement.
+- authorization rules for `Device`, `PriceList` or `Workflow` without an explicit business requirement.
 
 Authorization will continue to be introduced incrementally from concrete application use cases.
 
