@@ -307,3 +307,17 @@ OrderItem
 `Device` — постоянная доменная карточка конкретного средства измерения, а `OrderItem` — его конкретное участие в конкретном заказе.
 
 Текущая реализация Device минимальна. Расширение карточки СИ должно выполняться после отдельного проектирования полного доменного контракта, а не путём автоматического переноса всех существующих ORM-полей в Domain.
+
+
+## InstrumentType reference data checkpoint (2026-12-19)
+
+The InstrumentType reference contract now also covers:
+
+- whether battery replacement is permitted for this instrument type (default false; this only enables an explicit, optional order-item operation);
+- official Rosstandart Description of Type URL;
+- Description of Type number, version/revision and document date.
+
+The Description of Type belongs to InstrumentType, not to an individual Device/Instrument. An optional local PDF copy is a separate future document-storage capability; do not store a local file path directly on InstrumentType or treat the current Document ORM foundation as a complete storage workflow.
+
+Detailed agreement and implementation boundary:
+`docs/checkpoints/2026-12-19-instrument-type-reference-and-battery-replacement.md`.
