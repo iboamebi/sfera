@@ -804,6 +804,7 @@ export function OrderItems({
                                   {OPERATION_OPTIONS.filter(
                                     ([operation]) =>
                                       operation !== "battery_replacement" ||
+                                      editedOperations.includes("battery_replacement") ||
                                       instrumentTypes.some(
                                         (instrumentType) =>
                                           instrumentType.id === item.instrumentTypeId &&
