@@ -24,6 +24,8 @@ from app.application.order.services.order_application_service import (
     OrderApplicationService,
 )
 from app.domains.customer.entities.customer import Customer
+from app.domains.instrument_type.entities.instrument_type import InstrumentType
+from app.domains.order.exceptions.order_exception import OrderException
 from app.domains.customer.repositories.customer_repository import CustomerRepository
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
@@ -143,6 +145,16 @@ class FakeDeviceRepository(DeviceRepository):
 
     def save(self, device: Device) -> None:
         self.devices[device.id] = device
+
+
+class FakeInstrumentTypeRepository:
+    """Fake instrument-type repository for composite-order tests."""
+
+    def __init__(self, instrument_types: dict[UUID, InstrumentType]) -> None:
+        self.instrument_types = instrument_types
+
+    def get(self, instrument_type_id: UUID) -> InstrumentType | None:
+        return self.instrument_types.get(instrument_type_id)
 
 
 class FakeOrderRepository(OrderRepository):
@@ -726,3 +738,149 @@ def test_registered_order_allows_assigning_reserved_item():
     assert updated_order.status == OrderStatus.REGISTERED
     assert updated_order.items[0].instrument_id == instrument_id
     assert repository.get(order.id) is updated_order
+
+
+
+def _configure_composite_service(
+    service: OrderApplicationService,
+    instrument_type_id: UUID,
+    *,
+    is_composite: bool = True,
+) -> None:
+    service._instrument_type_repository = FakeInstrumentTypeRepository(
+        {
+            instrument_type_id: InstrumentType(
+                id=instrument_type_id,
+                name="Composite instrument",
+                is_composite=is_composite,
+            )
+        }
+    )
+
+
+def test_composite_order_item_candidates_are_limited_to_same_site() -> None:
+    customer_id = uuid4()
+    site_id = uuid4()
+    composite_type_id = uuid4()
+    parent = Device(
+        id=uuid4(),
+        instrument_type_id=composite_type_id,
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("PARENT-001"),
+    )
+    same_site_sensor = Device(
+        id=uuid4(),
+        instrument_type_id=uuid4(),
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("SENSOR-001"),
+    )
+    other_site_sensor = Device(
+        id=uuid4(),
+        instrument_type_id=uuid4(),
+        customer_id=customer_id,
+        site_id=uuid4(),
+        serial_number=SerialNumber("SENSOR-002"),
+    )
+    service, repository, customer_repository, _, _, _ = make_service(parent)
+    service._device_repository.save(same_site_sensor)
+    service._device_repository.save(other_site_sensor)
+    _configure_composite_service(service, composite_type_id)
+    customer_repository.save(make_customer(customer_id))
+    order = service.create(
+        CreateOrderCommand(customer_id=customer_id, number="CMP-001"),
+        make_operator(),
+    )
+    item = OrderItem(id=uuid4(), instrument_id=parent.id)
+    order.add_item(item)
+    repository.save(order)
+
+    candidates = service.get_item_component_candidates(
+        order.id,
+        item.id,
+        make_operator(),
+    )
+
+    assert [candidate.id for candidate in candidates] == [same_site_sensor.id]
+
+
+def test_set_composite_order_item_components_saves_order_snapshot() -> None:
+    customer_id = uuid4()
+    site_id = uuid4()
+    composite_type_id = uuid4()
+    parent = Device(
+        id=uuid4(),
+        instrument_type_id=composite_type_id,
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("PARENT-002"),
+    )
+    sensor = Device(
+        id=uuid4(),
+        instrument_type_id=uuid4(),
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("SENSOR-003"),
+    )
+    service, repository, customer_repository, _, _, _ = make_service(parent)
+    service._device_repository.save(sensor)
+    _configure_composite_service(service, composite_type_id)
+    customer_repository.save(make_customer(customer_id))
+    order = service.create(
+        CreateOrderCommand(customer_id=customer_id, number="CMP-002"),
+        make_operator(),
+    )
+    item = OrderItem(id=uuid4(), instrument_id=parent.id)
+    order.add_item(item)
+    repository.save(order)
+
+    updated = service.set_item_components(
+        order.id,
+        item.id,
+        [sensor.id],
+        make_operator(),
+    )
+
+    assert updated.items[0].component_instrument_ids == [sensor.id]
+    assert repository.get(order.id).items[0].component_instrument_ids == [sensor.id]
+
+
+def test_set_composite_order_item_components_rejects_another_site() -> None:
+    customer_id = uuid4()
+    composite_type_id = uuid4()
+    parent = Device(
+        id=uuid4(),
+        instrument_type_id=composite_type_id,
+        customer_id=customer_id,
+        site_id=uuid4(),
+        serial_number=SerialNumber("PARENT-003"),
+    )
+    sensor = Device(
+        id=uuid4(),
+        instrument_type_id=uuid4(),
+        customer_id=customer_id,
+        site_id=uuid4(),
+        serial_number=SerialNumber("SENSOR-004"),
+    )
+    service, repository, customer_repository, _, _, _ = make_service(parent)
+    service._device_repository.save(sensor)
+    _configure_composite_service(service, composite_type_id)
+    customer_repository.save(make_customer(customer_id))
+    order = service.create(
+        CreateOrderCommand(customer_id=customer_id, number="CMP-003"),
+        make_operator(),
+    )
+    item = OrderItem(id=uuid4(), instrument_id=parent.id)
+    order.add_item(item)
+    repository.save(order)
+
+    with pytest.raises(OrderException, match="тому же заказчику и узлу"):
+        service.set_item_components(
+            order.id,
+            item.id,
+            [sensor.id],
+            make_operator(),
+        )
+
+    assert item.component_instrument_ids == []
