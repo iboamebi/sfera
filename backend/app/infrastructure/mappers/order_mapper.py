@@ -9,6 +9,7 @@ from app.domains.order.value_objects.order_number import OrderNumber
 from app.infrastructure.mappers.base_mapper import BaseMapper
 from app.models.order import Order as OrderModel
 from app.models.order_item import OrderItem as OrderItemModel
+from app.models.order_item_component import OrderItemComponent as OrderItemComponentModel
 
 
 class OrderMapper(BaseMapper[Order, OrderModel]):
@@ -39,6 +40,9 @@ class OrderMapper(BaseMapper[Order, OrderModel]):
                         OrderItemOperation(operation)
                         for operation in item.requested_operations
                     },
+                    component_instrument_ids=[
+                        component.instrument_id for component in item.components
+                    ],
                 )
                 for item in model.order_items
             ],
@@ -79,5 +83,21 @@ class OrderMapper(BaseMapper[Order, OrderModel]):
             item_model.requested_operations = sorted(
                 operation.value for operation in item.requested_operations
             )
+
+            existing_components = {
+                component.instrument_id: component
+                for component in item_model.components
+            }
+            retained_component_ids = set(item.component_instrument_ids)
+            item_model.components[:] = [
+                component
+                for component in item_model.components
+                if component.instrument_id in retained_component_ids
+            ]
+            for instrument_id in item.component_instrument_ids:
+                if instrument_id not in existing_components:
+                    item_model.components.append(
+                        OrderItemComponentModel(instrument_id=instrument_id)
+                    )
 
         return model

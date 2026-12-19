@@ -21,6 +21,7 @@ from app.models.material import Material
 from app.models.methodology import Methodology
 from app.models.order import Order
 from app.models.order_item import OrderItem
+from app.models.order_item_component import OrderItemComponent
 from app.models.organization import Organization
 from app.models.permission import Permission
 from app.models.price_list import PriceList

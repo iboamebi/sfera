@@ -64,6 +64,13 @@ class OrderItem(BaseModel):
         "InstrumentType",
     )
 
+    components = relationship(
+        "OrderItemComponent",
+        back_populates="order_item",
+        cascade="all, delete-orphan",
+        order_by="OrderItemComponent.created_at",
+    )
+
     verifications = relationship(
         "Verification",
         back_populates="order_item",
