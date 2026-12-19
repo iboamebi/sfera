@@ -95,7 +95,7 @@ export function InstrumentLabelBatchPrint({
             size="small"
             value={count}
             onChange={(event) => setCount(event.target.value)}
-            inputProps={{ min: 1, max: 500, step: 1 }}
+            slotProps={{ htmlInput: { min: 1, max: 500, step: 1 } }}
             disabled={isPending}
           />
           <Button
