@@ -157,7 +157,7 @@ export function AddOrderItemButton({
   const handleCreateInstrumentType = (data: { name: string }) => {
     createInstrumentTypeMutation.mutate(data, {
       onSuccess: (instrumentType) => {
-        setInstrumentTypeId(instrumentType.id);
+        handleInstrumentTypeChange(instrumentType.id);
         setIsCreateInstrumentTypeOpen(false);
       },
     });
