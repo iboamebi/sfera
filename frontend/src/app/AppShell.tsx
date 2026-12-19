@@ -79,6 +79,29 @@ export function AppShell({ user, children }: AppShellProps) {
             {user.role === "admin" && (
               <Button
                 component={Link}
+                to="/instrument-types"
+                color="inherit"
+                variant={
+                  location.pathname === "/instrument-types" ||
+                  location.pathname.startsWith("/instrument-types/")
+                    ? "outlined"
+                    : "text"
+                }
+                aria-current={
+                  location.pathname === "/instrument-types" ||
+                  location.pathname.startsWith("/instrument-types/")
+                    ? "page"
+                    : undefined
+                }
+                sx={{ textTransform: "none" }}
+              >
+                Типы СИ
+              </Button>
+            )}
+
+            {user.role === "admin" && (
+              <Button
+                component={Link}
                 to="/audit"
                 color="inherit"
                 variant={location.pathname === "/audit" ? "outlined" : "text"}
