@@ -26,10 +26,10 @@ from app.application.instrument_label.commands.void_instrument_label import (
 )
 from app.application.instrument_label.exceptions import (
     InstrumentLabelCannotBePrintedApplicationError,
-    InstrumentLabelCustomerNotFoundApplicationError,
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelCodeGenerationApplicationError,
+    InstrumentLabelCustomerNotFoundApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
     InstrumentLabelReasonRequiredApplicationError,
