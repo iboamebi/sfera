@@ -2865,3 +2865,9 @@ Current implementation direction:
 - Keep an official Rosstandart URL as the primary reference, with number, version/revision and document date metadata.
 - Local PDF is an optional independent copy, but its upload, protected storage, replacement and version history are deferred until a proper document/file workflow is designed. Do not add a raw `file_path` to InstrumentType or assume the current Document ORM models provide a working file subsystem.
 - Existing InstrumentType records receive `false` for the new capability; no existing order items are changed automatically.
+
+
+Battery replacement execution boundary:
+- `battery_replacement` is registered in the existing requested-operations collection and is selectable only for eligible InstrumentType records.
+- There is not yet a persisted execution/completion workflow for this operation.
+- Order readiness therefore reports it as not implemented and blocks confirmation while it is requested. Do not remove this blocker or treat the operation as completed until an explicit execution record or completion workflow exists.
