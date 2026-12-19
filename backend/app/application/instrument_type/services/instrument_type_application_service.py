@@ -11,6 +11,7 @@ from app.application.instrument_type.commands.create_instrument_type import (
 from app.application.instrument_type.commands.restore_instrument_type import (
     RestoreInstrumentTypeCommand,
 )
+from app.application.authorization.authorization import require_role
 from app.application.instrument_type.commands.update_instrument_type import (
     UpdateInstrumentTypeCommand,
 )
@@ -18,6 +19,8 @@ from app.application.instrument_type.exceptions import (
     InstrumentTypeNotFoundApplicationError,
 )
 from app.domains.instrument_type.entities.instrument_type import InstrumentType
+from app.domains.user.entities.user import User
+from app.domains.user.value_objects.user_role import UserRole
 from app.domains.instrument_type.repositories.instrument_type_repository import (
     InstrumentTypeRepository,
 )
@@ -35,8 +38,9 @@ class InstrumentTypeApplicationService:
         self._repository = repository
         self._uow = uow
 
-    def create(self, command: CreateInstrumentTypeCommand) -> InstrumentType:
+    def create(self, command: CreateInstrumentTypeCommand, user: User) -> InstrumentType:
         """Create instrument type."""
+        require_role(user, UserRole.ADMIN)
         instrument_type = InstrumentType(
             id=uuid4(),
             name=command.name,
@@ -68,8 +72,9 @@ class InstrumentTypeApplicationService:
         """Get all instrument types."""
         return self._repository.get_all()
 
-    def update(self, command: UpdateInstrumentTypeCommand) -> InstrumentType:
+    def update(self, command: UpdateInstrumentTypeCommand, user: User) -> InstrumentType:
         """Update instrument type."""
+        require_role(user, UserRole.ADMIN)
         instrument_type = self.get(command.instrument_type_id)
 
         if command.provided_fields is None:
@@ -170,16 +175,18 @@ class InstrumentTypeApplicationService:
         self._uow.commit()
         return result
 
-    def archive(self, command: ArchiveInstrumentTypeCommand) -> InstrumentType:
+    def archive(self, command: ArchiveInstrumentTypeCommand, user: User) -> InstrumentType:
         """Archive instrument type."""
+        require_role(user, UserRole.ADMIN)
         instrument_type = self.get(command.instrument_type_id)
         instrument_type.archive()
         result = self._repository.save(instrument_type)
         self._uow.commit()
         return result
 
-    def restore(self, command: RestoreInstrumentTypeCommand) -> InstrumentType:
+    def restore(self, command: RestoreInstrumentTypeCommand, user: User) -> InstrumentType:
         """Restore instrument type."""
+        require_role(user, UserRole.ADMIN)
         instrument_type = self.get(command.instrument_type_id)
         instrument_type.restore()
         result = self._repository.save(instrument_type)
