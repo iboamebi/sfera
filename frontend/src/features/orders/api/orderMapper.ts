@@ -26,6 +26,7 @@ export function mapOrder(dto: OrderApiDto): OrderRead {
       comment: item.comment,
       requestedOperations: item.requested_operations,
       verificationIds: item.verification_ids,
+      componentInstrumentIds: item.component_instrument_ids,
       verifications: item.verifications.map((verification) => ({
         id: verification.id,
         createdAt: verification.created_at,
