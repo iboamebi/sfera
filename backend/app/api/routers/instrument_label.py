@@ -139,8 +139,10 @@ def request_label_print(
     except InstrumentLabelCannotBePrintedApplicationError:
         raise HTTPException(
             status_code=409,
-            detail="Voided or replaced labels cannot be printed",
+            detail="Voided, replaced, or foreign-customer labels cannot be printed",
         ) from None
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
 
 
 @router.get(
