@@ -36,6 +36,7 @@ import type {
   OrderItemVerification,
 } from "../model/types";
 import { useCreateVerification } from "../../verifications/create-verification/model/useCreateVerification";
+import { useInstrumentTypes } from "../../instrument-type/model/useInstrumentTypes";
 import type { VerificationType } from "../../verifications/model/types";
 
 interface OrderItemsProps {
@@ -51,6 +52,7 @@ const OPERATION_LABELS: Record<OrderItemOperation, string> = {
   diagnostic: "Диагностика",
   repair: "Ремонт",
   sale: "Продажа",
+  battery_replacement: "Замена элемента питания",
 };
 
 const OPERATION_OPTIONS = Object.entries(OPERATION_LABELS) as Array<
@@ -137,6 +139,7 @@ export function OrderItems({
   const createDeviceMutation = useCreateDevice();
   const deleteMutation = useDeleteOrderItem(orderId);
   const createVerificationMutation = useCreateVerification(orderId);
+  const { data: instrumentTypes = [] } = useInstrumentTypes();
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editedOperations, setEditedOperations] = useState<OrderItemOperation[]>([]);
   const [assigningItemId, setAssigningItemId] = useState<string | null>(null);
@@ -798,7 +801,15 @@ export function OrderItems({
                               <>
                                 <Typography variant="subtitle2">Операции по позиции</Typography>
                                 <Stack direction="row" sx={{ flexWrap: "wrap" }}>
-                                  {OPERATION_OPTIONS.map(([operation, label]) => (
+                                  {OPERATION_OPTIONS.filter(
+                                    ([operation]) =>
+                                      operation !== "battery_replacement" ||
+                                      instrumentTypes.some(
+                                        (instrumentType) =>
+                                          instrumentType.id === item.instrumentTypeId &&
+                                          instrumentType.batteryReplacementAllowed,
+                                      ),
+                                  ).map(([operation, label]) => (
                                     <FormControlLabel
                                       key={operation}
                                       control={
