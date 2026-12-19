@@ -36,10 +36,11 @@ def test_readiness_requires_a_record_for_every_requested_operation():
         uuid4(),
         {item_id: {OrderItemOperation.VERIFICATION}},
         [],
+        {item_id: "Позиция №1"},
     )
 
     assert result.can_confirm is False
-    assert "нет выполнения операции verification" in result.blockers[0]
+    assert result.blockers == ("Позиция №1: нет выполнения операции «поверка»",)
 
 
 def test_active_execution_blocks_even_when_another_execution_is_completed():
@@ -65,10 +66,11 @@ def test_active_execution_blocks_even_when_another_execution_is_completed():
                 now + timedelta(seconds=1),
             ),
         ],
+        {item_id: "Позиция №1"},
     )
 
     assert result.can_confirm is False
-    assert "не завершена" in result.blockers[0]
+    assert "операция «ремонт» не завершена" in result.blockers[0]
 
 
 def test_latest_cancelled_execution_blocks_readiness():
@@ -94,10 +96,14 @@ def test_latest_cancelled_execution_blocks_readiness():
                 now + timedelta(seconds=1),
             ),
         ],
+        {item_id: "Позиция №1"},
     )
 
     assert result.can_confirm is False
-    assert "последнее выполнение" in result.blockers[0]
+    assert (
+        "последнее выполнение операции «поверка» не завершено"
+        in result.blockers[0]
+    )
 
 
 def test_cancelled_execution_does_not_block_after_a_new_completed_execution():
@@ -136,19 +142,25 @@ def test_sale_always_blocks_until_sale_process_is_implemented():
         uuid4(),
         {item_id: {OrderItemOperation.SALE}},
         [],
+        {item_id: "Позиция №1"},
     )
 
     assert result.can_confirm is False
-    assert "продажи ещё не реализована" in result.blockers[0]
+    assert "операция «продажа» ещё не реализована" in result.blockers[0]
 
 
 def test_empty_requested_operations_block_readiness():
     item_id = uuid4()
 
-    result = evaluate_order_readiness(uuid4(), {item_id: set()}, [])
+    result = evaluate_order_readiness(
+        uuid4(),
+        {item_id: set()},
+        [],
+        {item_id: "Позиция №1"},
+    )
 
     assert result.can_confirm is False
-    assert "не указаны заказанные операции" in result.blockers[0]
+    assert "Позиция №1: не указаны заказанные операции" in result.blockers[0]
 
 
 def make_order(status: OrderStatus) -> Order:

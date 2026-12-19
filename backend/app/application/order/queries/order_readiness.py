@@ -18,13 +18,23 @@ class OrderReadiness:
     blockers: tuple[str, ...]
 
 
+_OPERATION_LABELS = {
+    OrderItemOperation.VERIFICATION: "поверка",
+    OrderItemOperation.DIAGNOSTIC: "диагностика",
+    OrderItemOperation.REPAIR: "ремонт",
+    OrderItemOperation.SALE: "продажа",
+}
+
+
 def evaluate_order_readiness(
     order_id: UUID,
     requested_operations: dict[UUID, set[OrderItemOperation]],
     executions: list[OrderOperationExecution],
+    item_labels: dict[UUID, str] | None = None,
 ) -> OrderReadiness:
     """Evaluate every requested operation without stale records masking open work."""
     blockers: list[str] = []
+    labels = item_labels or {}
     if not requested_operations:
         blockers.append("Заказ не содержит позиций")
 
@@ -36,14 +46,16 @@ def evaluate_order_readiness(
         executions_by_key.setdefault(key, []).append(execution)
 
     for item_id, operations in requested_operations.items():
+        item_label = labels.get(item_id, "Позиция заказа")
         if not operations:
-            blockers.append(f"Позиция {item_id}: не указаны заказанные операции")
+            blockers.append(f"{item_label}: не указаны заказанные операции")
             continue
 
         for operation in sorted(operations, key=lambda value: value.value):
+            operation_label = _OPERATION_LABELS[operation]
             if operation == OrderItemOperation.SALE:
                 blockers.append(
-                    f"Позиция {item_id}: операция продажи ещё не реализована"
+                    f"{item_label}: операция «{operation_label}» ещё не реализована"
                 )
                 continue
 
@@ -53,7 +65,7 @@ def evaluate_order_readiness(
             )
             if not records:
                 blockers.append(
-                    f"Позиция {item_id}: нет выполнения операции {operation.value}"
+                    f"{item_label}: нет выполнения операции «{operation_label}»"
                 )
                 continue
 
@@ -72,14 +84,14 @@ def evaluate_order_readiness(
             ]
             if open_records:
                 blockers.append(
-                    f"Позиция {item_id}: операция {operation.value} не завершена"
+                    f"{item_label}: операция «{operation_label}» не завершена"
                 )
                 continue
 
             if not records[-1].completed:
                 blockers.append(
-                    f"Позиция {item_id}: последнее выполнение "
-                    f"{operation.value} не завершено"
+                    f"{item_label}: последнее выполнение операции "
+                    f"«{operation_label}» не завершено"
                 )
 
     return OrderReadiness(

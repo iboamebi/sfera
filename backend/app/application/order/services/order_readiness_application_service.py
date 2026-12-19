@@ -53,10 +53,15 @@ class OrderReadinessApplicationService:
         if order is None:
             raise OrderNotFoundApplicationError
         requested = {item.id: item.requested_operations for item in order.items}
+        item_labels = {
+            item.id: f"Позиция №{index}"
+            for index, item in enumerate(order.items, start=1)
+        }
         result = evaluate_order_readiness(
             order_id,
             requested,
             self._readiness.list_executions(order_id),
+            item_labels,
         )
         if order.status != OrderStatus.IN_WORK:
             return OrderReadiness(
@@ -80,10 +85,15 @@ class OrderReadinessApplicationService:
                 )
 
             requested = {item.id: item.requested_operations for item in order.items}
+            item_labels = {
+                item.id: f"Позиция №{index}"
+                for index, item in enumerate(order.items, start=1)
+            }
             readiness = evaluate_order_readiness(
                 order_id,
                 requested,
                 self._readiness.list_executions(order_id),
+                item_labels,
             )
             if not readiness.can_confirm:
                 raise OrderReadinessBlockedApplicationError(readiness.blockers)
