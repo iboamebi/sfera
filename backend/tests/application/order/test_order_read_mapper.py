@@ -25,6 +25,7 @@ from app.domains.verification.value_objects.verification_type import Verificatio
 def test_to_schema_includes_item_verification_details() -> None:
     now = datetime.now(UTC)
     verification_id = uuid4()
+    component_instrument_id = uuid4()
     item = OrderItemReadData(
         id=uuid4(),
         instrument_id=uuid4(),
@@ -36,6 +37,7 @@ def test_to_schema_includes_item_verification_details() -> None:
         comment=None,
         requested_operations={OrderItemOperation.VERIFICATION},
         verification_ids=[verification_id],
+        component_instrument_ids=[component_instrument_id],
         verifications=[
             OrderItemVerificationReadData(
                 id=verification_id,
@@ -68,6 +70,7 @@ def test_to_schema_includes_item_verification_details() -> None:
     result = OrderReadMapper().to_schema(order)
 
     assert result.items[0].verification_ids == [verification_id]
+    assert result.items[0].component_instrument_ids == [component_instrument_id]
     verification = result.items[0].verifications[0]
     assert verification.id == verification_id
     assert verification.status == VerificationStatus.DECIDED
