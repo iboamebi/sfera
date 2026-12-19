@@ -13,6 +13,7 @@ import { useUpdateCustomer } from "../../features/customers/model/useUpdateCusto
 import { CustomerForm } from "../../features/customers/ui/CustomerForm";
 import { useCustomerSites } from "../../features/sites/model/useCustomerSites";
 import { useDevices } from "../../features/devices/model/useDevices";
+import { InstrumentLabelBatchPrint } from "../../features/instrument-label/ui/InstrumentLabelBatchPrint";
 
 export function CustomerPage() {
   const { customerId } = useParams<{ customerId: string }>();
@@ -154,6 +155,16 @@ export function CustomerPage() {
               </Button>
             )}
           </Stack>
+
+          {!data.archived && (
+            <>
+              <Divider />
+              <InstrumentLabelBatchPrint
+                customerId={data.id}
+                customerName={data.name}
+              />
+            </>
+          )}
 
           <Divider />
 
