@@ -61,6 +61,8 @@ export function AddOrderItemButton({
   excludedInstrumentIds = [],
 }: AddOrderItemButtonProps) {
   const [deviceId, setDeviceId] = useState("");
+  const [selectedDeviceInstrumentTypeId, setSelectedDeviceInstrumentTypeId] =
+    useState("");
   const [instrumentTypeId, setInstrumentTypeId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [requestedOperations, setRequestedOperations] = useState<
@@ -89,12 +91,16 @@ export function AddOrderItemButton({
     (instrumentType) => !instrumentType.archived,
   );
 
+  const selectedInstrumentTypeId = deviceId
+    ? selectedDeviceInstrumentTypeId
+    : instrumentTypeId;
   const selectedInstrumentType = activeInstrumentTypes.find(
-    (instrumentType) => instrumentType.id === instrumentTypeId,
+    (instrumentType) => instrumentType.id === selectedInstrumentTypeId,
   );
 
   const handleInstrumentTypeChange = (value: string) => {
     setInstrumentTypeId(value);
+    setSelectedDeviceInstrumentTypeId("");
     setRequestedOperations((current) =>
       current.filter((operation) => operation !== "battery_replacement"),
     );
@@ -123,6 +129,7 @@ export function AddOrderItemButton({
       {
         onSuccess: () => {
           setDeviceId("");
+          setSelectedDeviceInstrumentTypeId("");
           setInstrumentTypeId("");
           setQuantity(1);
           setRequestedOperations(["verification"]);
@@ -148,6 +155,7 @@ export function AddOrderItemButton({
           setInitialDeviceSiteId(null);
           setInitialDeviceSiteName(null);
           setDeviceId(device.id);
+          setSelectedDeviceInstrumentTypeId(device.instrumentTypeId);
           setIsCreateDeviceOpen(false);
         },
       },
@@ -214,7 +222,12 @@ export function AddOrderItemButton({
         customerId={customerId}
         instrumentTypeId={instrumentTypeId || null}
         excludedInstrumentIds={excludedInstrumentIds}
-        onChange={setDeviceId}
+        onChange={(selectedDeviceId, selectedDevice) => {
+          setDeviceId(selectedDeviceId);
+          setSelectedDeviceInstrumentTypeId(
+            selectedDevice?.instrumentTypeId ?? "",
+          );
+        }}
         onCreateDevice={(serialNumber, siteId, siteName) => {
           setInitialDeviceSerialNumber(serialNumber);
           setInitialDeviceSiteId(siteId);
