@@ -105,7 +105,6 @@ class InstrumentLabelApplicationService:
 
         return label
 
-
     def issue_batch(
         self,
         command: IssueInstrumentLabelBatchCommand,

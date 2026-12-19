@@ -15,9 +15,6 @@ from app.application.instrument_label.commands.issue_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label_batch import (
     IssueInstrumentLabelBatchCommand,
 )
-from app.application.instrument_label.exceptions import (
-    InstrumentLabelCodeGenerationApplicationError,
-)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -27,6 +24,7 @@ from app.application.instrument_label.commands.void_instrument_label import (
 from app.application.instrument_label.exceptions import (
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
+    InstrumentLabelCodeGenerationApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
     InstrumentLabelReasonRequiredApplicationError,

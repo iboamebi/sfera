@@ -21,9 +21,6 @@ from app.application.instrument_label.exceptions import (
 from app.application.instrument_label.services import (
     instrument_label_application_service as label_service,
 )
-from app.application.instrument_label.services import (
-    instrument_label_application_service as service_module,
-)
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.device.value_objects.serial_number import SerialNumber
@@ -393,7 +390,7 @@ def test_issue_batch_rolls_back_when_unique_code_cannot_be_generated(
         value=existing_value,
     )
     service, repository, uow, operations, records = make_service(existing_label)
-    monkeypatch.setattr(service_module.secrets, "choice", lambda alphabet: "0")
+    monkeypatch.setattr(label_service.secrets, "choice", lambda alphabet: "0")
 
     with pytest.raises(InstrumentLabelCodeGenerationApplicationError):
         service.issue_batch(IssueInstrumentLabelBatchCommand(count=1), make_user())
