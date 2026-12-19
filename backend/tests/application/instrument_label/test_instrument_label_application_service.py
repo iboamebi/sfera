@@ -150,6 +150,7 @@ def make_service(
     *labels: InstrumentLabel,
     customer_id: UUID | None = None,
     instrument_id: UUID | None = None,
+    device_customer_id: UUID | None = None,
 ) -> tuple[
     label_service.InstrumentLabelApplicationService,
     FakeLabelRepository,
@@ -161,7 +162,7 @@ def make_service(
     device = Device(
         id=instrument_id or uuid4(),
         instrument_type_id=uuid4(),
-        customer_id=customer_id,
+        customer_id=device_customer_id or customer_id,
         serial_number=SerialNumber("SN-001"),
     )
     repository = FakeLabelRepository(*labels)
@@ -511,5 +512,32 @@ def test_request_print_rejects_duplicate_label_ids() -> None:
         )
 
     assert not uow.committed
+    assert operations.operations == []
+    assert records.records == []
+
+
+def test_request_print_rejects_bound_label_for_another_customer() -> None:
+    instrument_id = uuid4()
+    customer_id = uuid4()
+    other_customer_id = uuid4()
+    label = make_label(status=LabelStatus.BOUND, instrument_id=instrument_id)
+    service, repository, uow, operations, records = make_service(
+        label,
+        customer_id=customer_id,
+        instrument_id=instrument_id,
+        device_customer_id=other_customer_id,
+    )
+
+    with pytest.raises(label_service.InstrumentLabelCannotBePrintedApplicationError):
+        service.request_print(
+            RequestInstrumentLabelPrintCommand(
+                label_ids=[label.id],
+                customer_id=customer_id,
+            ),
+            make_user(),
+        )
+
+    assert repository.saved == []
+    assert uow.rolled_back
     assert operations.operations == []
     assert records.records == []
