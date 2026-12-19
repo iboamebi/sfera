@@ -22,7 +22,9 @@ class OrderItem(Entity):
         """Validate order item invariants."""
         if self.quantity < 1:
             raise OrderException("Order item quantity must be at least one")
-        if len(self.component_instrument_ids) != len(set(self.component_instrument_ids)):
+        if len(self.component_instrument_ids) != len(
+            set(self.component_instrument_ids)
+        ):
             raise OrderException("Composite instrument components must be unique")
         if self.instrument_id in self.component_instrument_ids:
             raise OrderException("An instrument cannot be a component of itself")
