@@ -1,7 +1,7 @@
 """Application service for instrument labels."""
 
 import secrets
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.application.authorization.authorization import require_role
 from app.application.instrument_label.commands.bind_instrument_label import (
@@ -23,12 +23,15 @@ from app.application.instrument_label.exceptions import (
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelCodeGenerationApplicationError,
+    InstrumentLabelCustomerNotFoundApplicationError,
+    InstrumentLabelCannotBePrintedApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelNotFoundApplicationError,
     InstrumentLabelReasonRequiredApplicationError,
     InstrumentLabelValueAlreadyExistsApplicationError,
     InstrumentNotFoundForLabelApplicationError,
 )
+from app.domains.customer.repositories.customer_repository import CustomerRepository
 from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.instrument_label.entities.instrument_label import (
     InstrumentLabel,
@@ -60,12 +63,14 @@ class InstrumentLabelApplicationService:
         self,
         repository: InstrumentLabelRepository,
         device_repository: DeviceRepository,
+        customer_repository: CustomerRepository,
         unit_of_work: UnitOfWork,
         audit_operation_repository: AuditOperationRepository,
         audit_repository: AuditRepository,
     ) -> None:
         self._repository = repository
         self._device_repository = device_repository
+        self._customer_repository = customer_repository
         self._uow = unit_of_work
         self._audit_operation_repository = audit_operation_repository
         self._audit_repository = audit_repository
@@ -157,6 +162,53 @@ class InstrumentLabelApplicationService:
                             "value": label.value,
                             "label_type": label.label_type.value,
                             "batch_size": command.count,
+                        },
+                    )
+                )
+
+        return labels
+
+
+    def request_print(
+        self,
+        label_ids: list[UUID],
+        customer_id: UUID,
+        user: User,
+    ) -> list[InstrumentLabel]:
+        """Record a print or reprint request for existing labels."""
+        require_role(user, UserRole.OPERATOR, UserRole.ADMIN)
+        if not 1 <= len(label_ids) <= 500 or len(set(label_ids)) != len(label_ids):
+            raise ValueError("Print request must contain 1 to 500 unique labels")
+
+        with self._uow:
+            customer = self._customer_repository.get(customer_id)
+            if customer is None:
+                raise InstrumentLabelCustomerNotFoundApplicationError
+
+            labels: list[InstrumentLabel] = []
+            for label_id in label_ids:
+                label = self._repository.get(label_id)
+                if label is None:
+                    raise InstrumentLabelNotFoundApplicationError
+                if label.status not in {LabelStatus.AVAILABLE, LabelStatus.BOUND}:
+                    raise InstrumentLabelCannotBePrintedApplicationError
+                labels.append(label)
+
+            operation = AuditOperation(initiated_by=user.id)
+            self._audit_operation_repository.save(operation)
+            for label in labels:
+                self._audit_repository.save(
+                    AuditRecord(
+                        operation_id=operation.operation_id,
+                        actor_id=user.id,
+                        action="label.print_requested",
+                        entity_type="instrument_label",
+                        entity_id=label.id,
+                        changes={
+                            "label_value": label.value,
+                            "customer_id": str(customer.id),
+                            "customer_name": customer.name,
+                            "label_status": label.status.value,
                         },
                     )
                 )

@@ -22,6 +22,8 @@ from app.application.instrument_label.commands.void_instrument_label import (
     VoidInstrumentLabelCommand,
 )
 from app.application.instrument_label.exceptions import (
+    InstrumentLabelCannotBePrintedApplicationError,
+    InstrumentLabelCustomerNotFoundApplicationError,
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
     InstrumentLabelCodeGenerationApplicationError,
@@ -40,6 +42,7 @@ from app.schemas.instrument_label import (
     InstrumentLabelBatchIssue,
     InstrumentLabelBind,
     InstrumentLabelIssue,
+    InstrumentLabelPrintRequest,
     InstrumentLabelRead,
     InstrumentLabelReplace,
     InstrumentLabelVoid,
@@ -99,6 +102,32 @@ def issue_label_batch(
         raise HTTPException(
             status_code=503,
             detail="Could not generate unique instrument label codes",
+        ) from None
+
+
+
+@router.post(
+    "/print-request",
+    response_model=list[InstrumentLabelRead],
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def request_label_print(
+    data: InstrumentLabelPrintRequest,
+    user: User = Depends(get_current_user),
+    service: label_service.InstrumentLabelApplicationService = Depends(
+        get_instrument_label_service
+    ),
+):
+    try:
+        return service.request_print(data.label_ids, data.customer_id, user)
+    except InstrumentLabelCustomerNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Customer not found") from None
+    except InstrumentLabelNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Instrument label not found") from None
+    except InstrumentLabelCannotBePrintedApplicationError:
+        raise HTTPException(
+            status_code=409,
+            detail="Voided or replaced labels cannot be printed",
         ) from None
 
 

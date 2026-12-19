@@ -31,3 +31,11 @@ class InstrumentNotFoundForLabelApplicationError(Exception):
 
 class InstrumentLabelCodeGenerationApplicationError(Exception):
     """A unique label code could not be generated within the retry limit."""
+
+
+class InstrumentLabelCustomerNotFoundApplicationError(Exception):
+    """Customer was not found for a label print request."""
+
+
+class InstrumentLabelCannotBePrintedApplicationError(Exception):
+    """Label is voided or replaced and cannot be printed."""

@@ -389,6 +389,7 @@ def get_device_site_assignment_service(
 def get_instrument_label_service(
     repository: InstrumentLabelRepository = Depends(get_instrument_label_repository),
     device_repository: DeviceRepository = Depends(get_device_repository),
+    customer_repository: CustomerRepository = Depends(get_customer_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
     audit_operation_repository: AuditOperationRepository = Depends(
         get_audit_operation_repository,
@@ -399,6 +400,7 @@ def get_instrument_label_service(
     return label_service.InstrumentLabelApplicationService(
         repository,
         device_repository,
+        customer_repository,
         uow,
         audit_operation_repository,
         audit_repository,

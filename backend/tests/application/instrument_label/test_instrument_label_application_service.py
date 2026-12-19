@@ -21,6 +21,8 @@ from app.application.instrument_label.exceptions import (
 from app.application.instrument_label.services import (
     instrument_label_application_service as label_service,
 )
+from app.domains.customer.entities.customer import Customer
+from app.domains.customer.repositories.customer_repository import CustomerRepository
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
 from app.domains.device.value_objects.serial_number import SerialNumber
@@ -60,6 +62,27 @@ class FakeLabelRepository(InstrumentLabelRepository):
         self.labels[label.id] = label
         self.saved.append(label)
         return label
+
+
+class FakeCustomerRepository(CustomerRepository):
+    def __init__(self, customer: Customer) -> None:
+        self.customer = customer
+
+    def get(self, customer_id: UUID, include_archived: bool = False) -> Customer | None:
+        if self.customer.id != customer_id:
+            return None
+        if self.customer.archived and not include_archived:
+            return None
+        return self.customer
+
+    def get_all(self, include_archived: bool = False) -> list[Customer]:
+        if self.customer.archived and not include_archived:
+            return []
+        return [self.customer]
+
+    def save(self, customer: Customer) -> Customer:
+        self.customer = customer
+        return customer
 
 
 class FakeDeviceRepository(DeviceRepository):
@@ -143,6 +166,7 @@ def make_service(
     service = label_service.InstrumentLabelApplicationService(
         repository,
         FakeDeviceRepository(device),
+        FakeCustomerRepository(Customer(id=customer_id, name="Test customer")),
         uow,
         operations,
         records,
@@ -397,6 +421,61 @@ def test_issue_batch_rolls_back_when_unique_code_cannot_be_generated(
 
     assert repository.saved == []
     assert uow.rolled_back
+    assert not uow.committed
+    assert operations.operations == []
+    assert records.records == []
+
+
+def test_request_print_records_customer_and_label_for_reprint_audit() -> None:
+    instrument_id = uuid4()
+    available = make_label()
+    bound = make_label(status=LabelStatus.BOUND, instrument_id=instrument_id)
+    service, repository, uow, operations, records = make_service(available, bound)
+    user = make_user()
+    customer_id = uuid4()
+
+    result = service.request_print(
+        [available.id, bound.id],
+        customer_id,
+        user,
+    )
+
+    assert result == [available, bound]
+    assert repository.saved == []
+    assert uow.committed
+    assert len(operations.operations) == 1
+    assert len(records.records) == 2
+    assert {record.action for record in records.records} == {"label.print_requested"}
+    assert {record.operation_id for record in records.records} == {
+        operations.operations[0].operation_id
+    }
+    assert all(record.actor_id == user.id for record in records.records)
+    assert all(record.changes["customer_id"] == str(customer_id) for record in records.records)
+    assert all(record.changes["customer_name"] == "Test customer" for record in records.records)
+
+
+@pytest.mark.parametrize("status", [LabelStatus.REPLACED, LabelStatus.VOIDED])
+def test_request_print_rejects_replaced_or_voided_label(status: LabelStatus) -> None:
+    instrument_id = uuid4() if status is LabelStatus.REPLACED else None
+    label = make_label(status=status, instrument_id=instrument_id)
+    service, repository, uow, operations, records = make_service(label)
+
+    with pytest.raises(label_service.InstrumentLabelCannotBePrintedApplicationError):
+        service.request_print([label.id], uuid4(), make_user())
+
+    assert repository.saved == []
+    assert uow.rolled_back
+    assert operations.operations == []
+    assert records.records == []
+
+
+def test_request_print_rejects_duplicate_label_ids() -> None:
+    label = make_label()
+    service, _, uow, operations, records = make_service(label)
+
+    with pytest.raises(ValueError):
+        service.request_print([label.id, label.id], uuid4(), make_user())
+
     assert not uow.committed
     assert operations.operations == []
     assert records.records == []

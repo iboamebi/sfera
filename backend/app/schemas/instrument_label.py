@@ -23,6 +23,13 @@ class InstrumentLabelBatchIssue(BaseModel):
     count: int = Field(ge=1, le=500)
 
 
+class InstrumentLabelPrintRequest(BaseModel):
+    """Request to print or reprint existing instrument labels."""
+
+    customer_id: UUID
+    label_ids: list[UUID] = Field(min_length=1, max_length=500)
+
+
 class InstrumentLabelBind(BaseModel):
     """Request to bind an available label to an instrument card."""
 
