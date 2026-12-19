@@ -443,8 +443,10 @@ def test_request_print_records_customer_and_label_for_reprint_audit() -> None:
     user = make_user()
 
     result = service.request_print(
-        [available.id, bound.id],
-        customer_id,
+        RequestInstrumentLabelPrintCommand(
+            label_ids=[available.id, bound.id],
+            customer_id=customer_id,
+        ),
         user,
     )
 
@@ -498,7 +500,13 @@ def test_request_print_rejects_duplicate_label_ids() -> None:
     service, _, uow, operations, records = make_service(label)
 
     with pytest.raises(ValueError):
-        service.request_print([label.id, label.id], uuid4(), make_user())
+        service.request_print(
+            RequestInstrumentLabelPrintCommand(
+                label_ids=[label.id, label.id],
+                customer_id=uuid4(),
+            ),
+            make_user(),
+        )
 
     assert not uow.committed
     assert operations.operations == []
