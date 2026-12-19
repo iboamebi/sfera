@@ -2782,3 +2782,31 @@ Not implemented:
 - dedicated API tests for label routes.
 
 Next implementation design must keep label identity independent of Device IDs, preserve permanent non-reuse, treat customer/date as print-time data, and distinguish issue, print request, and physical print outcome. Code alphabet/length and print rendering location (server PDF or browser) remain open.
+
+
+## Instrument Label Batch Issuance Checkpoint (2026-12-19)
+
+Implemented and pushed to `develop`:
+
+- Added `POST /instrument-labels/batch`, accepting `count` from 1 to 500.
+- Codes are generated with Python's cryptographically secure `secrets.choice`, using the 32-character Crockford Base32 alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`.
+- Each code is 16 characters (80 bits of random space), independent of Device IDs and containing no customer/device metadata.
+- Every batch is issued atomically in one Unit of Work. Each new label starts as `AVAILABLE`; no Device record is created.
+- The database unique constraint remains authoritative. The service checks existing values and retries generation up to 10 times for a candidate collision.
+- All `label.issued` audit records for one batch share a single `operation_id`; each record includes the batch size.
+- Existing single-label issue endpoint remains unchanged.
+- Added Application tests for uniqueness, QR type, AVAILABLE state, shared audit operation and rollback when a unique code cannot be generated.
+- Added an API router test confirming authentication and CSRF requirements for batch issuance.
+- No database migration or frontend change was required.
+- GitHub Actions Backend CI passed for commit `030fbb141d4228a63b1dcf96e4252115b4aafd38`.
+
+Still not implemented:
+
+- issue-batch UI;
+- print document/layout for 30 × 40 mm labels;
+- customer name and print date as per-print metadata;
+- print/reprint request audit;
+- confirmation of physical print outcome;
+- physical printer validation.
+
+The next runtime stage should inspect the existing frontend patterns and choose a printer-independent rendering approach before implementing the 30 × 40 mm print layout. Do not equate browser/PDF document generation with confirmed physical printing.
