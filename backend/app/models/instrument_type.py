@@ -1,4 +1,6 @@
-from sqlalchemy import String, Text
+from datetime import date
+
+from sqlalchemy import Date, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base_model import BaseModel
@@ -38,6 +40,31 @@ class InstrumentType(BaseModel):
 
     description: Mapped[str | None] = mapped_column(
         Text,
+        nullable=True,
+    )
+
+    battery_replacement_allowed: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+    )
+
+    description_type_number: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    description_type_version: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    description_type_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+    )
+
+    description_type_url: Mapped[str | None] = mapped_column(
+        String(2048),
         nullable=True,
     )
 
