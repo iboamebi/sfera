@@ -4,7 +4,6 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.application.authorization.authorization import AuthorizationError
-
 from app.application.instrument_type.commands.archive_instrument_type import (
     ArchiveInstrumentTypeCommand,
 )
@@ -24,17 +23,27 @@ from app.domains.instrument_type.entities.instrument_type import InstrumentType
 from app.domains.instrument_type.repositories.instrument_type_repository import (
     InstrumentTypeRepository,
 )
-from app.shared.unit_of_work.unit_of_work import UnitOfWork
 from app.domains.user.entities.user import User
 from app.domains.user.value_objects.user_role import UserRole
+from app.shared.unit_of_work.unit_of_work import UnitOfWork
 
 
 def make_admin() -> User:
-    return User(id=uuid4(), username="admin", password_hash="hash", role=UserRole.ADMIN)
+    return User(
+        id=uuid4(),
+        username="admin",
+        password_hash="hash",
+        role=UserRole.ADMIN,
+    )
 
 
 def make_operator() -> User:
-    return User(id=uuid4(), username="operator", password_hash="hash", role=UserRole.OPERATOR)
+    return User(
+        id=uuid4(),
+        username="operator",
+        password_hash="hash",
+        role=UserRole.OPERATOR,
+    )
 
 
 class FakeInstrumentTypeRepository(InstrumentTypeRepository):
@@ -172,12 +181,18 @@ def test_instrument_type_mutations_require_admin(operation: str) -> None:
     uow = FakeUnitOfWork()
     service = InstrumentTypeApplicationService(repository, uow)
     admin = make_admin()
-    instrument_type = service.create(CreateInstrumentTypeCommand(name="Gauge"), admin)
+    instrument_type = service.create(
+        CreateInstrumentTypeCommand(name="Gauge"),
+        admin,
+    )
     operator = make_operator()
 
     with pytest.raises(AuthorizationError, match="not authorized"):
         if operation == "create":
-            service.create(CreateInstrumentTypeCommand(name="Another gauge"), operator)
+            service.create(
+                CreateInstrumentTypeCommand(name="Another gauge"),
+                operator,
+            )
         elif operation == "update":
             service.update(
                 UpdateInstrumentTypeCommand(
