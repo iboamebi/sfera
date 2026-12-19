@@ -2746,3 +2746,39 @@ Not yet implemented:
 Code format and physical label/printer format remain open design decisions. Codes must be unique, independent of Device IDs, and permanently non-reusable after binding or voiding.
 
 Frontend dependency audit reported 5 high-severity vulnerabilities after `npm ci`. Build/typecheck succeeded, but advisory details have not yet been reviewed. Do not apply `npm audit fix` without inspecting the dependency paths and breaking-change impact.
+
+
+## Instrument Label Printing Checkpoint (2026-12-19)
+
+Physical label requirements were clarified and recorded in `docs/modules/device.md`:
+
+- label size: 30 × 40 mm;
+- primary machine-readable format: QR;
+- QR payload is the opaque unique label value only; no customer/device data or internal URL;
+- the same value is printed in human-readable form below the QR;
+- printed text: ООО «Сфера», customer name, and print date;
+- customer name and date are print-instance metadata, not permanent attributes of the reusable AVAILABLE label;
+- printer model is not confirmed; Xprinter XP-365B is only a tentative candidate;
+- implementation must remain printer-model independent and be verified by a physical test print;
+- server PDF versus browser print remains an implementation decision;
+- generating a print document must not be represented as proof that the physical label was printed.
+
+Current code findings from GitHub `develop`:
+
+- `InstrumentLabelApplicationService.issue()` accepts an explicit value and issues one label per call.
+- `IssueInstrumentLabelCommand` contains only `value` and `label_type`.
+- `instrument_labels.value` has a database unique constraint.
+- `InstrumentLabelRepository` exposes get/get_by_value/save; no batch/list contract exists.
+- Issue, bind, replace and void use Application authorization (`OPERATOR`/ `ADMIN`) and append-only audit records.
+- API router state-changing endpoints require authentication and CSRF.
+- Existing Application tests cover label lifecycle; no dedicated InstrumentLabel API router test was found in `backend/tests/api`.
+- Backend requirements currently do not include a PDF-generation dependency.
+
+Not implemented:
+- random code generation;
+- atomic batch issuance;
+- print document/layout;
+- explicit print/reprint audit action;
+- dedicated API tests for label routes.
+
+Next implementation design must keep label identity independent of Device IDs, preserve permanent non-reuse, treat customer/date as print-time data, and distinguish issue, print request, and physical print outcome. Code alphabet/length and print rendering location (server PDF or browser) remain open.
