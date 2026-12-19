@@ -23,6 +23,7 @@ _OPERATION_LABELS = {
     OrderItemOperation.DIAGNOSTIC: "диагностика",
     OrderItemOperation.REPAIR: "ремонт",
     OrderItemOperation.SALE: "продажа",
+    OrderItemOperation.BATTERY_REPLACEMENT: "замена элемента питания",
 }
 
 
@@ -53,7 +54,10 @@ def evaluate_order_readiness(
 
         for operation in sorted(operations, key=lambda value: value.value):
             operation_label = _OPERATION_LABELS[operation]
-            if operation == OrderItemOperation.SALE:
+            if operation in {
+                OrderItemOperation.SALE,
+                OrderItemOperation.BATTERY_REPLACEMENT,
+            }:
                 blockers.append(
                     f"{item_label}: операция «{operation_label}» ещё не реализована"
                 )
