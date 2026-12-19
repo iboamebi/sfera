@@ -146,6 +146,23 @@ def test_sale_always_blocks_until_sale_process_is_implemented():
     assert "операция «продажа» ещё не реализована" in result.blockers[0]
 
 
+def test_battery_replacement_blocks_until_execution_is_implemented():
+    item_id = uuid4()
+
+    result = evaluate_order_readiness(
+        uuid4(),
+        {item_id: {OrderItemOperation.BATTERY_REPLACEMENT}},
+        [],
+        {item_id: "Позиция №1"},
+    )
+
+    assert result.can_confirm is False
+    assert (
+        "Позиция №1: операция «замена элемента питания» ещё не реализована"
+        in result.blockers
+    )
+
+
 def test_empty_requested_operations_block_readiness():
     item_id = uuid4()
 
