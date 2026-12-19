@@ -5,6 +5,9 @@ import pytest
 from app.application.instrument_label.commands.issue_instrument_label_batch import (
     IssueInstrumentLabelBatchCommand,
 )
+from app.application.instrument_label.commands.request_instrument_label_print import (
+    RequestInstrumentLabelPrintCommand,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -145,6 +148,7 @@ class FakeAuditRepository(AuditRepository):
 
 def make_service(
     *labels: InstrumentLabel,
+    customer_id: UUID | None = None,
 ) -> tuple[
     label_service.InstrumentLabelApplicationService,
     FakeLabelRepository,
@@ -152,7 +156,7 @@ def make_service(
     FakeAuditOperationRepository,
     FakeAuditRepository,
 ]:
-    customer_id = uuid4()
+    customer_id = customer_id or uuid4()
     device = Device(
         id=uuid4(),
         instrument_type_id=uuid4(),
@@ -430,9 +434,13 @@ def test_request_print_records_customer_and_label_for_reprint_audit() -> None:
     instrument_id = uuid4()
     available = make_label()
     bound = make_label(status=LabelStatus.BOUND, instrument_id=instrument_id)
-    service, repository, uow, operations, records = make_service(available, bound)
-    user = make_user()
     customer_id = uuid4()
+    service, repository, uow, operations, records = make_service(
+        available,
+        bound,
+        customer_id=customer_id,
+    )
+    user = make_user()
 
     result = service.request_print(
         [available.id, bound.id],
@@ -450,18 +458,34 @@ def test_request_print_records_customer_and_label_for_reprint_audit() -> None:
         operations.operations[0].operation_id
     }
     assert all(record.actor_id == user.id for record in records.records)
-    assert all(record.changes["customer_id"] == str(customer_id) for record in records.records)
-    assert all(record.changes["customer_name"] == "Test customer" for record in records.records)
+    assert all(
+        record.changes["customer_id"] == str(customer_id)
+        for record in records.records
+    )
+    assert all(
+        record.changes["customer_name"] == "Test customer"
+        for record in records.records
+    )
 
 
 @pytest.mark.parametrize("status", [LabelStatus.REPLACED, LabelStatus.VOIDED])
 def test_request_print_rejects_replaced_or_voided_label(status: LabelStatus) -> None:
     instrument_id = uuid4() if status is LabelStatus.REPLACED else None
     label = make_label(status=status, instrument_id=instrument_id)
-    service, repository, uow, operations, records = make_service(label)
+    customer_id = uuid4()
+    service, repository, uow, operations, records = make_service(
+        label,
+        customer_id=customer_id,
+    )
 
     with pytest.raises(label_service.InstrumentLabelCannotBePrintedApplicationError):
-        service.request_print([label.id], uuid4(), make_user())
+        service.request_print(
+            RequestInstrumentLabelPrintCommand(
+                label_ids=[label.id],
+                customer_id=customer_id,
+            ),
+            make_user(),
+        )
 
     assert repository.saved == []
     assert uow.rolled_back

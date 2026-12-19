@@ -132,7 +132,10 @@ def request_label_print(
     except InstrumentLabelCustomerNotFoundApplicationError:
         raise HTTPException(status_code=404, detail="Customer not found") from None
     except InstrumentLabelNotFoundApplicationError:
-        raise HTTPException(status_code=404, detail="Instrument label not found") from None
+        raise HTTPException(
+            status_code=404,
+            detail="Instrument label not found",
+        ) from None
     except InstrumentLabelCannotBePrintedApplicationError:
         raise HTTPException(
             status_code=409,
