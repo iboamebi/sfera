@@ -1,8 +1,6 @@
-from __future__ import annotations
+"""SQLAlchemy implementation of the DeviceRepository."""
 
-"""
-SQLAlchemy implementation of the DeviceRepository.
-"""
+from __future__ import annotations
 
 from uuid import UUID
 
