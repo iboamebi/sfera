@@ -89,6 +89,17 @@ export function AddOrderItemButton({
     (instrumentType) => !instrumentType.archived,
   );
 
+  const selectedInstrumentType = activeInstrumentTypes.find(
+    (instrumentType) => instrumentType.id === instrumentTypeId,
+  );
+
+  const handleInstrumentTypeChange = (value: string) => {
+    setInstrumentTypeId(value);
+    setRequestedOperations((current) =>
+      current.filter((operation) => operation !== "battery_replacement"),
+    );
+  };
+
   const handleOperationChange = (operation: OrderItemOperation) => {
     setRequestedOperations((current) =>
       current.includes(operation)
@@ -163,7 +174,7 @@ export function AddOrderItemButton({
           select
           label="Группа СИ"
           value={instrumentTypeId}
-          onChange={(event) => setInstrumentTypeId(event.target.value)}
+          onChange={(event) => handleInstrumentTypeChange(event.target.value)}
           disabled={isInstrumentTypesLoading || isInstrumentTypesError}
           helperText={
             isInstrumentTypesError

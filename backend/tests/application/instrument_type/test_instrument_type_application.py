@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from app.application.instrument_type.commands.archive_instrument_type import (
@@ -12,7 +13,7 @@ from app.application.instrument_type.commands.restore_instrument_type import (
 from app.application.instrument_type.commands.update_instrument_type import (
     UpdateInstrumentTypeCommand,
 )
-from app.application.instrument_type.services.instrument_type_application_service import (  # noqa: E501
+from app.application.instrument_type.services.instrument_type_application_service import (
     InstrumentTypeApplicationService,
 )
 from app.domains.instrument_type.entities.instrument_type import InstrumentType
@@ -26,19 +27,13 @@ class FakeInstrumentTypeRepository(InstrumentTypeRepository):
     def __init__(self) -> None:
         self.instrument_types: dict[UUID, InstrumentType] = {}
 
-    def get(
-        self,
-        instrument_type_id: UUID,
-    ) -> InstrumentType | None:
+    def get(self, instrument_type_id: UUID) -> InstrumentType | None:
         return self.instrument_types.get(instrument_type_id)
 
     def get_all(self) -> list[InstrumentType]:
         return list(self.instrument_types.values())
 
-    def save(
-        self,
-        instrument_type: InstrumentType,
-    ) -> InstrumentType:
+    def save(self, instrument_type: InstrumentType) -> InstrumentType:
         self.instrument_types[instrument_type.id] = instrument_type
         return instrument_type
 
@@ -76,15 +71,24 @@ def test_instrument_type_application_lifecycle():
             accuracy_class="0.5",
             verification_interval_months=12,
             description="Initial description",
+            battery_replacement_allowed=True,
+            description_type_number="12345",
+            description_type_version="2",
+            description_type_date=date(2025, 1, 15),
+            description_type_url="https://example.com/type.pdf",
         ),
     )
 
     assert instrument_type.id in repository.instrument_types
     assert instrument_type.name == "Pressure gauge"
+    assert instrument_type.battery_replacement_allowed is True
+    assert instrument_type.description_type_number == "12345"
+    assert instrument_type.description_type_version == "2"
+    assert instrument_type.description_type_date == date(2025, 1, 15)
+    assert instrument_type.description_type_url == "https://example.com/type.pdf"
     assert uow.commit_count == 1
 
     loaded = service.get(instrument_type.id)
-
     assert loaded == instrument_type
 
     updated = service.update(
@@ -97,6 +101,11 @@ def test_instrument_type_application_lifecycle():
             accuracy_class="0.2",
             verification_interval_months=24,
             description="Updated description",
+            battery_replacement_allowed=False,
+            description_type_number="54321",
+            description_type_version="3",
+            description_type_date=date(2026, 2, 20),
+            description_type_url="https://example.com/new-type.pdf",
         ),
     )
 
@@ -106,22 +115,32 @@ def test_instrument_type_application_lifecycle():
     assert updated.accuracy_class == "0.2"
     assert updated.verification_interval_months == 24
     assert updated.description == "Updated description"
+    assert updated.battery_replacement_allowed is False
+    assert updated.description_type_number == "54321"
+    assert updated.description_type_version == "3"
+    assert updated.description_type_date == date(2026, 2, 20)
+    assert updated.description_type_url == "https://example.com/new-type.pdf"
     assert uow.commit_count == 2
 
-    archived = service.archive(
-        ArchiveInstrumentTypeCommand(
+    cleared = service.update(
+        UpdateInstrumentTypeCommand(
             instrument_type_id=instrument_type.id,
+            description_type_url=None,
+            provided_fields=frozenset({"description_type_url"}),
         ),
     )
-
-    assert archived.archived is True
+    assert cleared.description_type_url is None
+    assert cleared.description_type_number == "54321"
     assert uow.commit_count == 3
 
-    restored = service.restore(
-        RestoreInstrumentTypeCommand(
-            instrument_type_id=instrument_type.id,
-        ),
+    archived = service.archive(
+        ArchiveInstrumentTypeCommand(instrument_type_id=instrument_type.id),
     )
-
-    assert restored.archived is False
+    assert archived.archived is True
     assert uow.commit_count == 4
+
+    restored = service.restore(
+        RestoreInstrumentTypeCommand(instrument_type_id=instrument_type.id),
+    )
+    assert restored.archived is False
+    assert uow.commit_count == 5

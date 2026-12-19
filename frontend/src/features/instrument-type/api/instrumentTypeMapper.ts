@@ -13,6 +13,11 @@ export function mapInstrumentType(
     accuracyClass: dto.accuracy_class,
     verificationIntervalMonths: dto.verification_interval_months,
     description: dto.description,
+    batteryReplacementAllowed: dto.battery_replacement_allowed,
+    descriptionTypeNumber: dto.description_type_number,
+    descriptionTypeVersion: dto.description_type_version,
+    descriptionTypeDate: dto.description_type_date,
+    descriptionTypeUrl: dto.description_type_url,
     archived: dto.archived,
   };
 }

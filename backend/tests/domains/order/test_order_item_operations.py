@@ -12,12 +12,14 @@ def test_order_item_keeps_requested_operations_as_a_set() -> None:
         requested_operations={
             OrderItemOperation.VERIFICATION,
             OrderItemOperation.REPAIR,
+            OrderItemOperation.BATTERY_REPLACEMENT,
         },
     )
 
     assert item.requested_operations == {
         OrderItemOperation.VERIFICATION,
         OrderItemOperation.REPAIR,
+        OrderItemOperation.BATTERY_REPLACEMENT,
     }
 
 

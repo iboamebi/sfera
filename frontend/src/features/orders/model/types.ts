@@ -2,7 +2,8 @@ export type OrderItemOperation =
   | "verification"
   | "diagnostic"
   | "repair"
-  | "sale";
+  | "sale"
+  | "battery_replacement";
 
 export interface OrderItemVerification {
   id: string;

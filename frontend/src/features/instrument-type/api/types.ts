@@ -7,5 +7,10 @@ export interface InstrumentTypeApiDto {
   accuracy_class: string | null;
   verification_interval_months: number | null;
   description: string | null;
+  battery_replacement_allowed: boolean;
+  description_type_number: string | null;
+  description_type_version: string | null;
+  description_type_date: string | null;
+  description_type_url: string | null;
   archived: boolean;
 }

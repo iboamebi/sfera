@@ -7,5 +7,10 @@ export interface InstrumentTypeRead {
   accuracyClass: string | null;
   verificationIntervalMonths: number | null;
   description: string | null;
+  batteryReplacementAllowed: boolean;
+  descriptionTypeNumber: string | null;
+  descriptionTypeVersion: string | null;
+  descriptionTypeDate: string | null;
+  descriptionTypeUrl: string | null;
   archived: boolean;
 }

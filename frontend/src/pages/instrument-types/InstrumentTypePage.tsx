@@ -1,60 +1,38 @@
-import { Stack, Typography } from "@mui/material";
+import { Alert, Stack, Typography } from "@mui/material";
 import { useParams } from "react-router";
 
+import { EditInstrumentTypeForm } from "../../features/instrument-type/ui/EditInstrumentTypeForm";
 import { useInstrumentType } from "../../features/instrument-type/model/useInstrumentType";
+import { useUpdateInstrumentType } from "../../features/instrument-type/model/useUpdateInstrumentType";
 
 export function InstrumentTypePage() {
   const { instrumentTypeId } = useParams<{ instrumentTypeId: string }>();
-  const { data, error, isLoading } = useInstrumentType(
-    instrumentTypeId ?? "",
-  );
+  const id = instrumentTypeId ?? "";
+  const { data, error, isLoading } = useInstrumentType(id);
+  const updateMutation = useUpdateInstrumentType(id);
 
-  if (isLoading) {
-    return <Typography>Loading...</Typography>;
-  }
-
-  if (error) {
-    return <Typography>Failed to load instrument type.</Typography>;
-  }
-
-  if (!data) {
-    return null;
-  }
+  if (isLoading) return <Typography>Загрузка…</Typography>;
+  if (error) return <Typography>Не удалось загрузить тип СИ.</Typography>;
+  if (!data) return null;
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Наименование СИ: {data.name}</Typography>
-
-      {data.measurementType && (
-        <Typography>Тип СИ: {data.measurementType}</Typography>
+    <Stack spacing={2} sx={{ maxWidth: 760 }}>
+      {updateMutation.isSuccess && (
+        <Alert severity="success">Изменения сохранены.</Alert>
       )}
-
-      {data.model && (
-        <Typography color="text.secondary">
-          Модификация: {data.model}
-        </Typography>
+      {updateMutation.isError && (
+        <Alert severity="error">
+          Не удалось сохранить изменения. Проверьте данные и повторите попытку.
+        </Alert>
       )}
-
-      {data.manufacturer && (
-        <Typography color="text.secondary">
-          Manufacturer: {data.manufacturer}
-        </Typography>
-      )}
-
-      {data.accuracyClass && (
-        <Typography>Accuracy class: {data.accuracyClass}</Typography>
-      )}
-
-      {data.verificationIntervalMonths !== null && (
-        <Typography>
-          Verification interval: {data.verificationIntervalMonths} months
-        </Typography>
-      )}
-
-      {data.description && <Typography>{data.description}</Typography>}
-
+      <EditInstrumentTypeForm
+        key={data.id}
+        instrumentType={data}
+        isPending={updateMutation.isPending}
+        onSubmit={(values) => updateMutation.mutate(values)}
+      />
       {data.archived && (
-        <Typography color="text.secondary">Archived</Typography>
+        <Typography color="text.secondary">Тип СИ архивирован.</Typography>
       )}
     </Stack>
   );
