@@ -100,10 +100,7 @@ def test_latest_cancelled_execution_blocks_readiness():
     )
 
     assert result.can_confirm is False
-    assert (
-        "последнее выполнение операции «поверка» не завершено"
-        in result.blockers[0]
-    )
+    assert "последнее выполнение операции «поверка» не завершено" in result.blockers[0]
 
 
 def test_cancelled_execution_does_not_block_after_a_new_completed_execution():
