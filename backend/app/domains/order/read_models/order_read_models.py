@@ -39,6 +39,7 @@ class OrderItemReadData:
     requested_operations: set[OrderItemOperation]
     verification_ids: list[UUID]
     verifications: list[OrderItemVerificationReadData] = field(default_factory=list)
+    component_instrument_ids: list[UUID] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

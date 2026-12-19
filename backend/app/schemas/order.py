@@ -73,6 +73,7 @@ class OrderItemRead(BaseModel):
     comment: str | None = None
     requested_operations: list[OrderItemOperation] = Field(default_factory=list)
     verification_ids: list[UUID] = Field(default_factory=list)
+    component_instrument_ids: list[UUID] = Field(default_factory=list)
     verifications: list[OrderItemVerificationRead] = Field(default_factory=list)
 
 

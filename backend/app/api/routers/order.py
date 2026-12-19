@@ -63,6 +63,21 @@ class OrderItemUpdate(BaseModel):
     requested_operations: set[OrderItemOperation] = Field(default_factory=set)
 
 
+class OrderItemComponentsUpdate(BaseModel):
+    """Request schema for replacing an order item component selection."""
+
+    instrument_ids: list[UUID] = Field(default_factory=list)
+
+
+class CompositeComponentCandidateRead(BaseModel):
+    """Instrument available for selection as a composite component."""
+
+    id: UUID
+    name: str | None = None
+    serial_number: str
+    instrument_type_id: UUID
+
+
 class OrderItemInstrumentAssign(BaseModel):
     """Request schema for assigning a concrete instrument to an order item."""
 
@@ -377,4 +392,66 @@ def confirm_order_readiness(
             status_code=500,
             detail="Confirmed order could not be loaded",
         )
+    return order
+
+
+@router.get(
+    "/{order_id}/items/{item_id}/component-candidates",
+    response_model=list[CompositeComponentCandidateRead],
+)
+def get_order_item_component_candidates(
+    order_id: UUID,
+    item_id: UUID,
+    user: User = Depends(get_current_user),
+    service: OrderApplicationService = Depends(get_order_service),
+):
+    """List instruments from the same site that can be selected as components."""
+    try:
+        candidates = service.get_item_component_candidates(order_id, item_id, user)
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order not found") from None
+    except InstrumentCustomerMismatchApplicationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except OrderException as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    return [
+        CompositeComponentCandidateRead(
+            id=device.id,
+            name=device.name,
+            serial_number=device.serial_number.value,
+            instrument_type_id=device.instrument_type_id,
+        )
+        for device in candidates
+    ]
+
+
+@router.put(
+    "/{order_id}/items/{item_id}/components",
+    response_model=OrderRead,
+    dependencies=[Depends(get_current_user), Depends(require_csrf)],
+)
+def update_order_item_components(
+    order_id: UUID,
+    item_id: UUID,
+    data: OrderItemComponentsUpdate,
+    user: User = Depends(get_current_user),
+    service: OrderApplicationService = Depends(get_order_service),
+    read_service: OrderReadService = Depends(get_order_read_service),
+):
+    """Replace the component snapshot of a composite order item."""
+    try:
+        service.set_item_components(order_id, item_id, data.instrument_ids, user)
+    except OrderNotFoundApplicationError:
+        raise HTTPException(status_code=404, detail="Order not found") from None
+    except InstrumentAlreadyInActiveOrderApplicationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except InstrumentCustomerMismatchApplicationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except OrderException as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    order = read_service.get(order_id)
+    if order is None:
+        raise HTTPException(status_code=500, detail="Updated order could not be loaded")
     return order

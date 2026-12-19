@@ -35,6 +35,7 @@ class OrderReadMapper:
                     comment=item.comment,
                     requested_operations=item.requested_operations,
                     verification_ids=item.verification_ids,
+                    component_instrument_ids=item.component_instrument_ids,
                     verifications=[
                         OrderItemVerificationRead(
                             id=verification.id,

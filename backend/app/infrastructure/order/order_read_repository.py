@@ -69,6 +69,9 @@ class OrderReadRepositorySQLAlchemy(OrderReadRepository):
                             key=lambda value: (value.created_at, value.id),
                         )
                     ],
+                    component_instrument_ids=[
+                        component.instrument_id for component in item.components
+                    ],
                     verifications=[
                         OrderItemVerificationReadData(
                             id=verification.id,
@@ -102,6 +105,7 @@ class OrderReadRepositorySQLAlchemy(OrderReadRepository):
             .joinedload(Instrument.instrument_type),
             joinedload(Order.order_items).joinedload(OrderItem.instrument_type),
             joinedload(Order.order_items).selectinload(OrderItem.verifications),
+            joinedload(Order.order_items).selectinload(OrderItem.components),
         )
 
     def get(self, order_id: UUID) -> OrderReadData | None:
