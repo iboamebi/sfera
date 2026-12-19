@@ -35,11 +35,11 @@ export function InstrumentLabelBatchPrint({
   const isPending = issueMutation.isPending || printMutation.isPending;
 
   const requestPrint = async (items: InstrumentLabelRead[]) => {
+    setPrintDate(formatPrintDate(new Date()));
     await printMutation.mutateAsync({
       customerId,
       labelIds: items.map((label) => label.id),
     });
-    setPrintDate(formatPrintDate(new Date()));
     window.print();
   };
 
