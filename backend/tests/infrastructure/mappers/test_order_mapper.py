@@ -8,7 +8,9 @@ from app.infrastructure.mappers.order_mapper import OrderMapper
 from app.models.order import Order as OrderModel
 from app.models.order import OrderStatus
 from app.models.order_item import OrderItem as OrderItemModel
-from app.models.order_item_component import OrderItemComponent as OrderItemComponentModel
+from app.models.order_item_component import (
+    OrderItemComponent as OrderItemComponentModel,
+)
 from app.models.verification import (
     Verification as VerificationModel,
 )

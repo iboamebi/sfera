@@ -9,7 +9,9 @@ from app.domains.order.value_objects.order_number import OrderNumber
 from app.infrastructure.mappers.base_mapper import BaseMapper
 from app.models.order import Order as OrderModel
 from app.models.order_item import OrderItem as OrderItemModel
-from app.models.order_item_component import OrderItemComponent as OrderItemComponentModel
+from app.models.order_item_component import (
+    OrderItemComponent as OrderItemComponentModel,
+)
 
 
 class OrderMapper(BaseMapper[Order, OrderModel]):

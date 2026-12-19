@@ -34,7 +34,12 @@ def upgrade() -> None:
             server_default=sa.func.now(),
             nullable=False,
         ),
-        sa.Column("archived", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column(
+            "archived",
+            sa.Boolean(),
+            nullable=False,
+            server_default=sa.false(),
+        ),
         sa.Column("order_item_id", sa.UUID(), nullable=False),
         sa.Column("instrument_id", sa.UUID(), nullable=False),
         sa.ForeignKeyConstraint(
