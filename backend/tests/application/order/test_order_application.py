@@ -743,6 +743,7 @@ def test_registered_order_allows_assigning_reserved_item():
     assert updated_order.items[0].instrument_id == instrument_id
     assert repository.get(order.id) is updated_order
 
+
 def _configure_composite_service(
     service: OrderApplicationService,
     instrument_type_id: UUID,
@@ -886,6 +887,7 @@ def test_set_composite_order_item_components_rejects_another_site() -> None:
         )
 
     assert item.component_instrument_ids == []
+
 
 def test_composite_component_cannot_be_used_in_another_active_order() -> None:
     customer_id = uuid4()
