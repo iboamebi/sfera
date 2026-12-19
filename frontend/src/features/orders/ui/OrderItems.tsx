@@ -688,6 +688,8 @@ export function OrderItems({
                                       disabled={
                                         updateComponentsMutation.isPending ||
                                         componentCandidatesQuery.isLoading ||
+                                        componentCandidatesQuery.isError ||
+                                        !componentCandidatesQuery.data ||
                                         selectedComponentIds.some(
                                           (id) => !componentCandidatesQuery.data?.some((candidate) => candidate.id === id),
                                         )
