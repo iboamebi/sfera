@@ -12,14 +12,17 @@ from app.application.instrument_label.commands.void_instrument_label import (
     VoidInstrumentLabelCommand,
 )
 from app.application.instrument_label.exceptions import (
-    InstrumentLabelCodeGenerationApplicationError,
     InstrumentLabelCannotBeReplacedApplicationError,
     InstrumentLabelCannotBeVoidedApplicationError,
+    InstrumentLabelCodeGenerationApplicationError,
     InstrumentLabelNotAvailableApplicationError,
     InstrumentLabelReasonRequiredApplicationError,
 )
 from app.application.instrument_label.services import (
     instrument_label_application_service as label_service,
+)
+from app.application.instrument_label.services import (
+    instrument_label_application_service as service_module,
 )
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
@@ -383,8 +386,6 @@ def test_issue_batch_generates_unique_qr_labels_and_groups_audit_records() -> No
 def test_issue_batch_rolls_back_when_unique_code_cannot_be_generated(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.application.instrument_label.services.instrument_label_application_service as service_module
-
     existing_value = "0" * 16
     existing_label = InstrumentLabel(
         id=uuid4(),

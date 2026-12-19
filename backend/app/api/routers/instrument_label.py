@@ -15,6 +15,9 @@ from app.application.instrument_label.commands.issue_instrument_label import (
 from app.application.instrument_label.commands.issue_instrument_label_batch import (
     IssueInstrumentLabelBatchCommand,
 )
+from app.application.instrument_label.exceptions import (
+    InstrumentLabelCodeGenerationApplicationError,
+)
 from app.application.instrument_label.commands.replace_instrument_label import (
     ReplaceInstrumentLabelCommand,
 )
@@ -94,7 +97,7 @@ def issue_label_batch(
             IssueInstrumentLabelBatchCommand(count=data.count),
             user,
         )
-    except label_service.InstrumentLabelCodeGenerationApplicationError:
+    except InstrumentLabelCodeGenerationApplicationError:
         raise HTTPException(
             status_code=503,
             detail="Could not generate unique instrument label codes",
