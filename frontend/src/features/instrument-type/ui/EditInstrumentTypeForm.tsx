@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   FormControlLabel,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -123,6 +124,15 @@ export function EditInstrumentTypeForm({
         onChange={(e) => setDescriptionTypeUrl(e.target.value)}
         disabled={isPending}
       />
+      {descriptionTypeUrl.trim() && (
+        <Link
+          href={descriptionTypeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Открыть Описание типа
+        </Link>
+      )}
 
       <Button type="submit" variant="contained" disabled={!name.trim() || isPending}>
         {isPending ? "Сохранение…" : "Сохранить изменения"}
