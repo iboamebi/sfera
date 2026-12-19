@@ -188,7 +188,11 @@ class FakeOrderRepository(OrderRepository):
         return any(
             order.id != exclude_order_id
             and order.status in CONFLICTING_INSTRUMENT_ORDER_STATUSES
-            and any(item.instrument_id == instrument_id for item in order.items)
+            and any(
+                item.instrument_id == instrument_id
+                or instrument_id in item.component_instrument_ids
+                for item in order.items
+            )
             for order in self._orders.values()
         )
 
@@ -884,3 +888,54 @@ def test_set_composite_order_item_components_rejects_another_site() -> None:
         )
 
     assert item.component_instrument_ids == []
+
+
+
+def test_composite_component_cannot_be_used_in_another_active_order() -> None:
+    customer_id = uuid4()
+    site_id = uuid4()
+    composite_type_id = uuid4()
+    parent = Device(
+        id=uuid4(),
+        instrument_type_id=composite_type_id,
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("PARENT-004"),
+    )
+    sensor = Device(
+        id=uuid4(),
+        instrument_type_id=uuid4(),
+        customer_id=customer_id,
+        site_id=site_id,
+        serial_number=SerialNumber("SENSOR-005"),
+    )
+    service, repository, customer_repository, _, _, _ = make_service(parent)
+    service._device_repository.save(sensor)
+    _configure_composite_service(service, composite_type_id)
+    customer_repository.save(make_customer(customer_id))
+
+    active_order = service.create(
+        CreateOrderCommand(customer_id=customer_id, number="CMP-004"),
+        make_operator(),
+    )
+    active_parent = OrderItem(id=uuid4(), instrument_id=uuid4())
+    active_parent.component_instrument_ids = [sensor.id]
+    active_order.add_item(active_parent)
+    active_order.status = OrderStatus.REGISTERED
+    repository.save(active_order)
+
+    target_order = service.create(
+        CreateOrderCommand(customer_id=customer_id, number="CMP-005"),
+        make_operator(),
+    )
+    target_item = OrderItem(id=uuid4(), instrument_id=parent.id)
+    target_order.add_item(target_item)
+    repository.save(target_order)
+
+    with pytest.raises(InstrumentAlreadyInActiveOrderApplicationError):
+        service.set_item_components(
+            target_order.id,
+            target_item.id,
+            [sensor.id],
+            make_operator(),
+        )

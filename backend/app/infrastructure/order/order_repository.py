@@ -16,6 +16,7 @@ from app.domains.order.value_objects.order_status import (
 from app.infrastructure.mappers.order_mapper import OrderMapper
 from app.models.order import Order as ORMOrder
 from app.models.order_item import OrderItem as ORMOrderItem
+from app.models.order_item_component import OrderItemComponent as ORMOrderItemComponent
 
 
 class OrderRepositorySQLAlchemy(OrderRepository):
@@ -99,19 +100,35 @@ class OrderRepositorySQLAlchemy(OrderRepository):
     ) -> bool:
         """Check whether an instrument belongs to another active order."""
 
-        return (
-            self.session.query(ORMOrderItem)
+        active_statuses = [
+            status.value for status in CONFLICTING_INSTRUMENT_ORDER_STATUSES
+        ]
+        primary_instrument_conflict = (
+            self.session.query(ORMOrderItem.id)
             .join(ORMOrder)
             .filter(
                 ORMOrderItem.instrument_id == instrument_id,
                 ORMOrder.id != exclude_order_id,
-                ORMOrder.status.in_(
-                    [status.value for status in CONFLICTING_INSTRUMENT_ORDER_STATUSES]
-                ),
+                ORMOrder.status.in_(active_statuses),
             )
             .first()
             is not None
         )
+        component_instrument_conflict = (
+            self.session.query(ORMOrderItemComponent.id)
+            .join(
+                ORMOrder,
+                ORMOrder.id == ORMOrderItemComponent.order_id,
+            )
+            .filter(
+                ORMOrderItemComponent.instrument_id == instrument_id,
+                ORMOrder.id != exclude_order_id,
+                ORMOrder.status.in_(active_statuses),
+            )
+            .first()
+            is not None
+        )
+        return primary_instrument_conflict or component_instrument_conflict
 
     def save(
         self,
