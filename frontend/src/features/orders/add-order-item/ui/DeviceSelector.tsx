@@ -30,7 +30,7 @@ import { useCustomerSites } from "../../../sites/model/useCustomerSites";
 interface DeviceSelectorProps {
   value: string;
   customerId: string;
-  onChange: (deviceId: string) => void;
+  onChange: (deviceId: string, device?: DeviceRead | null) => void;
   onCreateDevice?: (
     serialNumber: string,
     siteId: string | null,
@@ -195,7 +195,7 @@ export function DeviceSelector({
       value &&
       !availableDevices.some((device) => device.id === value)
     ) {
-      onChange("");
+      onChange("", null);
     }
   }, [availableDevices, isLoading, onChange, value]);
 
@@ -298,7 +298,7 @@ export function DeviceSelector({
             }
           }}
           onChange={(_, device: DeviceRead | null) => {
-            onChange(device?.id ?? "");
+            onChange(device?.id ?? "", device);
             if (device) setInputValue(device.serialNumber);
           }}
           renderOption={(props, device) => (
