@@ -22,7 +22,7 @@ export interface OrderItemApiDto {
   comment: string | null;
   requested_operations: OrderItemOperation[];
   verification_ids: string[];
-  component_instrument_ids: string[];
+  component_instrument_ids?: string[];
   verifications: OrderItemVerificationApiDto[];
 }
 
