@@ -1,8 +1,6 @@
-from __future__ import annotations
+"""Application service for Order."""
 
-"""
-Application service for Order.
-"""
+from __future__ import annotations
 
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -28,13 +26,13 @@ from app.application.order.exceptions import (
 from app.domains.customer.repositories.customer_repository import CustomerRepository
 from app.domains.device.entities.device import Device
 from app.domains.device.repositories.device_repository import DeviceRepository
-from app.domains.order.entities.order import Order
-from app.domains.order.exceptions.order_exception import OrderException
-from app.domains.order.entities.order_item import OrderItem
-from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.instrument_type.repositories.instrument_type_repository import (
     InstrumentTypeRepository,
 )
+from app.domains.order.entities.order import Order
+from app.domains.order.entities.order_item import OrderItem
+from app.domains.order.exceptions.order_exception import OrderException
+from app.domains.order.repositories.order_repository import OrderRepository
 from app.domains.order.value_objects.order_number import OrderNumber
 from app.domains.user.entities.user import User
 from app.domains.user.value_objects.user_role import UserRole
@@ -216,7 +214,9 @@ class OrderApplicationService:
 
         return order
 
-    def _get_composite_order_item(self, order: Order, item_id: UUID) -> tuple[OrderItem, Device]:
+    def _get_composite_order_item(
+        self, order: Order, item_id: UUID
+    ) -> tuple[OrderItem, Device]:
         """Resolve an order item and its composite parent instrument."""
         item = next((value for value in order.items if value.id == item_id), None)
         if item is None:
@@ -231,7 +231,9 @@ class OrderApplicationService:
             )
         if self._instrument_type_repository is None:
             raise OrderException("Справочник типов СИ недоступен")
-        instrument_type = self._instrument_type_repository.get(parent.instrument_type_id)
+        instrument_type = self._instrument_type_repository.get(
+            parent.instrument_type_id
+        )
         if instrument_type is None or not instrument_type.is_composite:
             raise OrderException("Состав можно задавать только для составного СИ")
         return item, parent
@@ -318,7 +320,10 @@ class OrderApplicationService:
                     raise OrderException(
                         "Все компоненты должны принадлежать тому же заказчику и узлу"
                     )
-                if instrument_id == parent.id or instrument_id in primary_instrument_ids:
+                if (
+                    instrument_id == parent.id
+                    or instrument_id in primary_instrument_ids
+                ):
                     raise OrderException("Нельзя выбрать основное СИ как компонент")
                 if instrument_id in components_used_elsewhere:
                     raise OrderException(
